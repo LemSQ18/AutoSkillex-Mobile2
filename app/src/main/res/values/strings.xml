@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AutoSkillex</string>
+    <string name="accessibility_service_label">AutoSkillex Skill Rotation</string>
+    <string name="accessibility_service_description">Injects timed skill tap gestures at placed overlay targets.</string>
+
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="start_with_icon">&#9654;  Start</string>
+    <string name="stop_with_icon">&#9632;  Stop</string>
+    <string name="close_floating_app">Close</string>
+
+    <string name="skill_rotation">Skill Rotation</string>
+    <string name="lock_skill">Lock Skill</string>
+    <string name="auto_heal">AutoHeal</string>
+    <string name="auto_heal_key_format">%1$d  &#9998;</string>
+    <string name="auto_heal_pick_hint">Select AutoHeal slot:</string>
+
+    <string name="cast_speed">Cast Speed</string>
+    <string name="default_cast">Default Cast</string>
+    <string name="delay_ms_format">%1$d ms</string>
+
+    <string name="add_target_count">Add Target (%1$d/10)</string>
+    <string name="add_target_max">Max (10/10)</string>
+    <string name="add_all_targets">All</string>
+    <string name="clear_all_targets">Clear all targets</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="target_size_label">Target Size</string>
+    <string name="target_size_dp_format">%1$d dp</string>
+    <string name="target_size_hint">Resizes draggable target circles on screen.</string>
+    <string name="reset_target_size">Reset Default (48 dp)</string>
+    <string name="save_settings">Save Settings</string>
+    <string name="settings_saved">Settings Saved</string>
+    <string name="back">Back</string>
+
+    <string name="onboarding_title">Setup Permissions</string>
+    <string name="onboarding_subtitle">AutoSkillex runs as a floating overlay app and needs two permissions to draw targets and tap on screen.</string>
+    <string name="perm_overlay_title">1. Display Over Other Apps</string>
+    <string name="perm_overlay_desc">Allows the floating AutoSkillex panel and draggable skill targets to appear over any app.</string>
+    <string name="perm_accessibility_title">2. Accessibility Gesture Service</string>
+    <string name="perm_accessibility_desc">Dispatches 80ms tap gestures onto your placed target positions.</string>
+    <string name="perm_notification_title">3. Foreground Notification (Android 13+)</string>
+    <string name="perm_notification_desc">Keeps the floating app alive in the background with Start/Stop and Close actions.</string>
+    <string name="grant">Grant</string>
+    <string name="continue_to_app">Launch Floating App</string>
+    <string name="status_granted">Granted</string>
+    <string name="status_required">Required</string>
+    <string name="status_recommended">Recommended</string>
+
+    <string name="notification_channel_name">Skill Rotation Service</string>
+    <string name="notification_channel_desc">Persistent controls for floating AutoSkillex gesture rotation</string>
+    <string name="notif_running">Running (%1$d ms delay + 80 ms hold)</string>
+    <string name="notif_stopped">Floating app ready — tap notification to show panel</string>
+    <string name="toast_enable_accessibility">Enable AutoSkillex Accessibility Service first to tap on screen.</string>
+    <string name="toast_no_active_targets">No active targets yet — tap a target circle or 1–0 chip to enable it.</string>
+</resources>

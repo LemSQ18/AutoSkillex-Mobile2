@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Deep cool midnight-slate theme matching Screenshot_2026-12-05_152530_0876ddca.png -->
+    <color name="bg_window">#0B111C</color>
+    <color name="bg_panel">#0F1725</color>
+    <color name="bg_card">#161F30</color>
+    <color name="bg_surface">#1D273B</color>
+    <color name="border_subtle">#2D3D57</color>
+    <color name="border_panel">#26344B</color>
+
+    <color name="white">#F8FAFC</color>
+    <color name="text_on_mint">#061A11</color>
+    <color name="text_muted">#CBD5E1</color>
+    <color name="text_dim">#64748B</color>
+
+    <color name="accent_blue">#3B6EF5</color>
+    <color name="accent_blue_border">#60A5FA</color>
+    <color name="accent_green">#10D278</color>
+    <color name="accent_green_border">#34E391</color>
+    <color name="accent_red">#EF4444</color>
+    <color name="accent_red_border">#F87171</color>
+    <color name="accent_yellow">#FDE047</color>
+
+    <color name="status_green">#10D278</color>
+    <color name="status_red">#F87171</color>
+    <color name="status_amber">#FBBF24</color>
+</resources>

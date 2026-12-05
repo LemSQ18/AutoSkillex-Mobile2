@@ -1,0 +1,377 @@
+package com.lemonsquarexl.autoskillex.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.content.res.Configuration
+import android.os.Build
+import android.os.IBinder
+import android.os.SystemClock
+import android.provider.Settings
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import com.lemonsquarexl.autoskillex.R
+import com.lemonsquarexl.autoskillex.accessibility.AutoSkillexAccessibilityService
+import com.lemonsquarexl.autoskillex.model.SkillSlotConstants
+import com.lemonsquarexl.autoskillex.overlay.ControlBubbleOverlay
+import com.lemonsquarexl.autoskillex.overlay.TargetOverlayManager
+import com.lemonsquarexl.autoskillex.state.RotationRepository
+import com.lemonsquarexl.autoskillex.ui.OnboardingActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+class RotationForegroundService : Service() {
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private lateinit var windowManager: WindowManager
+    private lateinit var targetOverlayManager: TargetOverlayManager
+    private lateinit var floatingAppOverlay: ControlBubbleOverlay
+
+    private var rotationJob: Job? = null
+    private var stateObserverJob: Job? = null
+
+    /** 1-based rotation index matching the original AHK script; reset only on fresh Start. */
+    private var rotationIndex: Int = 1
+
+    override fun onCreate() {
+        super.onCreate()
+        RotationRepository.init(this)
+        createNotificationChannel()
+
+        windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        targetOverlayManager = TargetOverlayManager(this, windowManager)
+        floatingAppOverlay = ControlBubbleOverlay(
+            context = this,
+            windowManager = windowManager,
+            onStartStopClick = { toggleRotation() },
+            onAddTargetClick = { addNextTarget() },
+            onAddAllTargetsClick = { addAllTargets() },
+            onClearTargetsClick = { clearAllTargets() },
+            onCloseAppClick = {
+                stopRotation()
+                stopSelf()
+            }
+        )
+
+        startForegroundWithNotification()
+        observeStateForOverlays()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_START_ROTATION -> startRotation()
+            ACTION_STOP_ROTATION -> stopRotation()
+            ACTION_TOGGLE_ROTATION -> toggleRotation()
+            ACTION_ADD_TARGET -> addNextTarget()
+            ACTION_SHOW_FLOATING_APP -> showFloatingApp(expand = true)
+            ACTION_SYNC_OVERLAYS -> showFloatingApp(expand = false)
+            ACTION_SHUTDOWN -> {
+                stopRotation()
+                stopSelf()
+            }
+        }
+        return START_STICKY
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        targetOverlayManager.onConfigurationChanged()
+        floatingAppOverlay.clampToScreen()
+    }
+
+    override fun onDestroy() {
+        rotationJob?.cancel()
+        stateObserverJob?.cancel()
+        targetOverlayManager.destroyAll()
+        floatingAppOverlay.hide()
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun observeStateForOverlays() {
+        stateObserverJob?.cancel()
+        stateObserverJob = serviceScope.launch {
+            RotationRepository.state.collect { state ->
+                if (canDrawOverlays()) {
+                    val (w, h) = targetOverlayManager.screenSize()
+                    RotationRepository.clampAllTargetsToScreen(w, h, targetOverlayManager.targetRadiusPx)
+                    targetOverlayManager.sync(state)
+                    floatingAppOverlay.update(state)
+                }
+                updateNotification(state.isRunning, state.activeDelayMs)
+            }
+        }
+    }
+
+    private fun showFloatingApp(expand: Boolean) {
+        if (!canDrawOverlays()) return
+        val state = RotationRepository.state.value
+        targetOverlayManager.sync(state)
+        floatingAppOverlay.show(state, expand = expand)
+    }
+
+    private fun addNextTarget() {
+        if (!canDrawOverlays()) return
+        if (RotationRepository.state.value.isRunning) return
+        val (w, h) = targetOverlayManager.screenSize()
+        RotationRepository.generateTarget(w, h, targetOverlayManager.targetRadiusPx)
+    }
+
+    private fun addAllTargets() {
+        if (!canDrawOverlays()) return
+        if (RotationRepository.state.value.isRunning) return
+        val (w, h) = targetOverlayManager.screenSize()
+        RotationRepository.generateAllTargets(w, h, targetOverlayManager.targetRadiusPx)
+    }
+
+    private fun clearAllTargets() {
+        if (RotationRepository.state.value.isRunning) return
+        RotationRepository.clearAllTargets()
+    }
+
+    private fun toggleRotation() {
+        if (RotationRepository.state.value.isRunning) {
+            stopRotation()
+        } else {
+            startRotation()
+        }
+    }
+
+    private fun startRotation() {
+        if (RotationRepository.state.value.isRunning) return
+
+        if (AutoSkillexAccessibilityService.instance == null) {
+            Toast.makeText(this, R.string.toast_enable_accessibility, Toast.LENGTH_LONG).show()
+            val intent = Intent(this, OnboardingActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            return
+        }
+
+        if (RotationRepository.state.value.activeRotationSlots().isEmpty()) {
+            Toast.makeText(this, R.string.toast_no_active_targets, Toast.LENGTH_SHORT).show()
+        }
+
+        rotationIndex = 1 // Fresh Start resets index = 1
+        RotationRepository.setRunning(true)
+        if (canDrawOverlays()) {
+            targetOverlayManager.sync(RotationRepository.state.value)
+        }
+
+        rotationJob?.cancel()
+        rotationJob = serviceScope.launch(Dispatchers.Default) {
+            // Allow WindowManager to commit FLAG_NOT_TOUCHABLE on target circles before first tap.
+            delay(40L)
+            runRotationLoop()
+        }
+    }
+
+    private fun stopRotation() {
+        rotationJob?.cancel()
+        rotationJob = null
+        RotationRepository.setActiveCastingSlot(null)
+        RotationRepository.setRunning(false)
+    }
+
+    /**
+     * Exact port of the AHK AutoSkillLoop:
+     * - Rebuilds enabled slots (1..9,0 order, including AutoHeal slot when AutoHeal is ON) every tick.
+     * - Highlights active target with yellow glow while dispatching 80ms tap via AccessibilityService.
+     * - When AutoHeal slot triggers, enforces AUTO_HEAL_MIN_HOLD_MS (4000ms) minimum interval before next slot.
+     * - Re-arms Delay timer AFTER the tap completes, anchored with SystemClock.uptimeMillis() to avoid drift.
+     */
+    private suspend fun runRotationLoop() {
+        while (currentCoroutineContext().isActive && RotationRepository.state.value.isRunning) {
+            val tickStartUptime = SystemClock.uptimeMillis()
+            val snapshot = RotationRepository.state.value
+            val accessibility = AutoSkillexAccessibilityService.instance
+
+            if (accessibility == null) {
+                RotationRepository.setActiveCastingSlot(null)
+                waitLiveDelayFrom(tickStartUptime, isAutoHealWait = false)
+                continue
+            }
+
+            val enabledTargets = snapshot.activeRotationSlots()
+            if (enabledTargets.isEmpty()) {
+                RotationRepository.setActiveCastingSlot(null)
+                waitLiveDelayFrom(tickStartUptime, isAutoHealWait = false)
+                continue
+            }
+
+            if (rotationIndex < 1 || rotationIndex > enabledTargets.size) {
+                rotationIndex = 1
+            }
+
+            val currentTarget = enabledTargets[rotationIndex - 1]
+            val isAutoHealTick = snapshot.autoHealOn && currentTarget.slotId == snapshot.autoHealSlotId
+            RotationRepository.setActiveCastingSlot(currentTarget.slotId)
+
+            val (tapX, tapY) = withContext(Dispatchers.Main) {
+                targetOverlayManager.getTargetScreenCenter(currentTarget.slotId)
+                    ?: (currentTarget.centerX to currentTarget.centerY)
+            }
+
+            // Hold for HOLD_MS (80ms) and await GestureResultCallback before advancing & re-arming Delay.
+            withTimeoutOrNull(SkillSlotConstants.HOLD_MS + 1500L) {
+                accessibility.tapAt(tapX, tapY, SkillSlotConstants.HOLD_MS)
+            }
+
+            RotationRepository.setActiveCastingSlot(null)
+
+            rotationIndex = if (rotationIndex >= enabledTargets.size) 1 else rotationIndex + 1
+
+            val pressFinishedUptime = SystemClock.uptimeMillis()
+            waitLiveDelayFrom(pressFinishedUptime, isAutoHealWait = isAutoHealTick)
+        }
+    }
+
+    /**
+     * Waits until `anchorUptime + effectiveDelayMs` using SystemClock.uptimeMillis(), waking up
+     * immediately if Cast Speed changes or AutoHeal is toggled off while running.
+     */
+    private suspend fun waitLiveDelayFrom(anchorUptime: Long, isAutoHealWait: Boolean) {
+        while (currentCoroutineContext().isActive && RotationRepository.state.value.isRunning) {
+            val st = RotationRepository.state.value
+            val baseDelay = st.activeDelayMs.toLong()
+            val effectiveDelay = if (isAutoHealWait && st.autoHealOn) {
+                maxOf(baseDelay, SkillSlotConstants.AUTO_HEAL_MIN_HOLD_MS + SkillSlotConstants.HOLD_MS)
+            } else {
+                baseDelay
+            }
+            val targetUptime = anchorUptime + effectiveDelay
+            val remaining = targetUptime - SystemClock.uptimeMillis()
+            if (remaining <= 0L) break
+
+            withTimeoutOrNull(remaining) {
+                RotationRepository.timerWakeSignal.first()
+            }
+        }
+    }
+
+    private fun canDrawOverlays(): Boolean {
+        return Settings.canDrawOverlays(this)
+    }
+
+    private fun startForegroundWithNotification() {
+        val state = RotationRepository.state.value
+        val notification = buildNotification(state.isRunning, state.activeDelayMs)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun updateNotification(isRunning: Boolean, delayMs: Int) {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(NOTIFICATION_ID, buildNotification(isRunning, delayMs))
+    }
+
+    private fun buildNotification(isRunning: Boolean, delayMs: Int): Notification {
+        val showOverlayIntent = PendingIntent.getService(
+            this,
+            0,
+            Intent(this, RotationForegroundService::class.java).apply {
+                action = ACTION_SHOW_FLOATING_APP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val toggleActionIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, RotationForegroundService::class.java).apply {
+                action = if (isRunning) ACTION_STOP_ROTATION else ACTION_START_ROTATION
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val closeActionIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, RotationForegroundService::class.java).apply {
+                action = ACTION_SHUTDOWN
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val contentText = if (isRunning) {
+            getString(R.string.notif_running, delayMs)
+        } else {
+            getString(R.string.notif_stopped)
+        }
+
+        val actionTitle = if (isRunning) getString(R.string.stop) else getString(R.string.start)
+
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification_bolt)
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(contentText)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(showOverlayIntent)
+            .addAction(0, actionTitle, toggleActionIntent)
+            .addAction(0, getString(R.string.close_floating_app), closeActionIntent)
+            .build()
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                getString(R.string.notification_channel_name),
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = getString(R.string.notification_channel_desc)
+            }
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.createNotificationChannel(channel)
+        }
+    }
+
+    companion object {
+        private const val CHANNEL_ID = "autoskillex_rotation"
+        private const val NOTIFICATION_ID = 1001
+
+        const val ACTION_START_ROTATION = "com.lemonsquarexl.autoskillex.START_ROTATION"
+        const val ACTION_STOP_ROTATION = "com.lemonsquarexl.autoskillex.STOP_ROTATION"
+        const val ACTION_TOGGLE_ROTATION = "com.lemonsquarexl.autoskillex.TOGGLE_ROTATION"
+        const val ACTION_ADD_TARGET = "com.lemonsquarexl.autoskillex.ADD_TARGET"
+        const val ACTION_SHOW_FLOATING_APP = "com.lemonsquarexl.autoskillex.SHOW_FLOATING_APP"
+        const val ACTION_SYNC_OVERLAYS = "com.lemonsquarexl.autoskillex.SYNC_OVERLAYS"
+        const val ACTION_SHUTDOWN = "com.lemonsquarexl.autoskillex.SHUTDOWN"
+
+        fun sendAction(context: Context, action: String) {
+            val intent = Intent(context, RotationForegroundService::class.java).apply {
+                this.action = action
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+    }
+}

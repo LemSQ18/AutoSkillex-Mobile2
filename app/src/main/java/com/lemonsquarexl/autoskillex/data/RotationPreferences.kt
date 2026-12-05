@@ -1,0 +1,172 @@
+package com.lemonsquarexl.autoskillex.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.lemonsquarexl.autoskillex.model.SkillSlot
+import com.lemonsquarexl.autoskillex.model.SkillSlotConstants
+import com.lemonsquarexl.autoskillex.state.RotationUiState
+import org.json.JSONArray
+import org.json.JSONObject
+
+class RotationPreferences(context: Context) {
+
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun loadActiveDelayMs(): Int {
+        val raw = prefs.getInt(KEY_ACTIVE_DELAY_MS, SkillSlotConstants.DEFAULT_DELAY_MS)
+        return clampDelay(raw)
+    }
+
+    fun saveActiveDelayMs(delayMs: Int) {
+        prefs.edit().putInt(KEY_ACTIVE_DELAY_MS, clampDelay(delayMs)).apply()
+    }
+
+    fun loadCustomDelayMs(): Int {
+        val raw = prefs.getInt(KEY_CUSTOM_DELAY_MS, SkillSlotConstants.DEFAULT_DELAY_MS)
+        return clampDelay(raw)
+    }
+
+    fun saveCustomDelayMs(delayMs: Int) {
+        prefs.edit().putInt(KEY_CUSTOM_DELAY_MS, clampDelay(delayMs)).apply()
+    }
+
+    fun loadAutoHealOn(): Boolean {
+        return prefs.getBoolean(KEY_AUTO_HEAL_ON, false)
+    }
+
+    fun saveAutoHealOn(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_HEAL_ON, enabled).apply()
+    }
+
+    fun loadAutoHealSlotId(): Int {
+        val id = prefs.getInt(KEY_AUTO_HEAL_SLOT_ID, SkillSlotConstants.DEFAULT_AUTO_HEAL_SLOT_ID)
+        return if (id in SkillSlotConstants.SLOT_ORDER) id else SkillSlotConstants.DEFAULT_AUTO_HEAL_SLOT_ID
+    }
+
+    fun saveAutoHealSlotId(slotId: Int) {
+        prefs.edit().putInt(KEY_AUTO_HEAL_SLOT_ID, slotId).apply()
+    }
+
+    fun loadTargetSizeDp(): Int {
+        val raw = prefs.getInt(KEY_TARGET_SIZE_DP, SkillSlotConstants.DEFAULT_TARGET_SIZE_DP)
+        return raw.coerceIn(SkillSlotConstants.MIN_TARGET_SIZE_DP, SkillSlotConstants.MAX_TARGET_SIZE_DP)
+    }
+
+    fun saveTargetSizeDp(sizeDp: Int) {
+        val clamped = sizeDp.coerceIn(SkillSlotConstants.MIN_TARGET_SIZE_DP, SkillSlotConstants.MAX_TARGET_SIZE_DP)
+        prefs.edit().putInt(KEY_TARGET_SIZE_DP, clamped).apply()
+    }
+
+    fun loadShowControlBubble(): Boolean {
+        return prefs.getBoolean(KEY_SHOW_CONTROL_BUBBLE, true)
+    }
+
+    fun saveShowControlBubble(show: Boolean) {
+        prefs.edit().putBoolean(KEY_SHOW_CONTROL_BUBBLE, show).apply()
+    }
+
+    fun loadLockSkillOn(): Boolean {
+        return prefs.getBoolean(KEY_LOCK_SKILL_ON, false)
+    }
+
+    fun saveLockSkillOn(locked: Boolean) {
+        prefs.edit().putBoolean(KEY_LOCK_SKILL_ON, locked).apply()
+    }
+
+    fun loadSlots(): List<SkillSlot> {
+        val defaults = SkillSlotConstants.SLOT_ORDER.map { slotId ->
+            SkillSlot(
+                slotId = slotId,
+                exists = false,
+                enabled = false,
+                centerX = 0f,
+                centerY = 0f
+            )
+        }
+        val rawJson = prefs.getString(KEY_SLOTS_JSON, null) ?: return defaults
+        return try {
+            val array = JSONArray(rawJson)
+            val byId = mutableMapOf<Int, SkillSlot>()
+            for (i in 0 until array.length()) {
+                val obj = array.getJSONObject(i)
+                val id = obj.getInt("slotId")
+                byId[id] = SkillSlot(
+                    slotId = id,
+                    exists = obj.optBoolean("exists", false),
+                    enabled = obj.optBoolean("enabled", false),
+                    centerX = obj.optDouble("centerX", 0.0).toFloat(),
+                    centerY = obj.optDouble("centerY", 0.0).toFloat()
+                )
+            }
+            SkillSlotConstants.SLOT_ORDER.map { slotId ->
+                byId[slotId] ?: SkillSlot(slotId = slotId)
+            }
+        } catch (_: Exception) {
+            defaults
+        }
+    }
+
+    fun saveSlots(slots: List<SkillSlot>) {
+        prefs.edit().putString(KEY_SLOTS_JSON, encodeSlotsJson(slots)).apply()
+    }
+
+    /** Synchronously commits every persisted setting in the app at once. */
+    fun saveAllSettings(state: RotationUiState): Boolean {
+        val clampedSize = state.targetSizeDp.coerceIn(
+            SkillSlotConstants.MIN_TARGET_SIZE_DP,
+            SkillSlotConstants.MAX_TARGET_SIZE_DP
+        )
+        val safeHealSlot = if (state.autoHealSlotId in SkillSlotConstants.SLOT_ORDER) {
+            state.autoHealSlotId
+        } else {
+            SkillSlotConstants.DEFAULT_AUTO_HEAL_SLOT_ID
+        }
+        return prefs.edit()
+            .putInt(KEY_ACTIVE_DELAY_MS, clampDelay(state.activeDelayMs))
+            .putInt(KEY_CUSTOM_DELAY_MS, clampDelay(state.customDelayMs))
+            .putBoolean(KEY_AUTO_HEAL_ON, state.autoHealOn)
+            .putInt(KEY_AUTO_HEAL_SLOT_ID, safeHealSlot)
+            .putInt(KEY_TARGET_SIZE_DP, clampedSize)
+            .putBoolean(KEY_SHOW_CONTROL_BUBBLE, state.showControlBubble)
+            .putBoolean(KEY_LOCK_SKILL_ON, state.lockSkillOn)
+            .putString(KEY_SLOTS_JSON, encodeSlotsJson(state.slots))
+            .commit()
+    }
+
+    private fun encodeSlotsJson(slots: List<SkillSlot>): String {
+        val array = JSONArray()
+        slots.forEach { slot ->
+            val obj = JSONObject().apply {
+                put("slotId", slot.slotId)
+                put("exists", slot.exists)
+                put("enabled", slot.enabled)
+                put("centerX", slot.centerX.toDouble())
+                put("centerY", slot.centerY.toDouble())
+            }
+            array.put(obj)
+        }
+        return array.toString()
+    }
+
+    private fun clampDelay(value: Int): Int {
+        if (value == SkillSlotConstants.DEFAULT_CAST_DELAY_MS) return value
+        val clamped = value.coerceIn(SkillSlotConstants.MIN_DELAY_MS, SkillSlotConstants.MAX_DELAY_MS)
+        val steps = (clamped - SkillSlotConstants.MIN_DELAY_MS + SkillSlotConstants.STEP_DELAY_MS / 2) /
+            SkillSlotConstants.STEP_DELAY_MS
+        return (SkillSlotConstants.MIN_DELAY_MS + steps * SkillSlotConstants.STEP_DELAY_MS)
+            .coerceIn(SkillSlotConstants.MIN_DELAY_MS, SkillSlotConstants.MAX_DELAY_MS)
+    }
+
+    companion object {
+        private const val PREFS_NAME = "autoskillex_prefs"
+        private const val KEY_ACTIVE_DELAY_MS = "active_delay_ms"
+        private const val KEY_CUSTOM_DELAY_MS = "custom_delay_ms"
+        private const val KEY_AUTO_HEAL_ON = "auto_heal_on"
+        private const val KEY_AUTO_HEAL_SLOT_ID = "auto_heal_slot_id"
+        private const val KEY_TARGET_SIZE_DP = "target_size_dp"
+        private const val KEY_SHOW_CONTROL_BUBBLE = "show_control_bubble"
+        private const val KEY_LOCK_SKILL_ON = "lock_skill_on"
+        private const val KEY_SLOTS_JSON = "slots_json"
+    }
+}

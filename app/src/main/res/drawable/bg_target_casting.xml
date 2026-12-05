@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer yellow glow ring -->
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#4DFDE047" />
+        </shape>
+    </item>
+    <!-- Inner bright yellow bordered circle -->
+    <item android:top="3dp" android:bottom="3dp" android:left="3dp" android:right="3dp">
+        <shape android:shape="oval">
+            <solid android:color="#E63B6EF5" />
+            <stroke android:width="3dp" android:color="@color/accent_yellow" />
+        </shape>
+    </item>
+</layer-list>
