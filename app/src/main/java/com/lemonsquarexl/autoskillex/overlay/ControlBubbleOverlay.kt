@@ -44,6 +44,8 @@ class ControlBubbleOverlay(
     private var isHealPickerOpen = false
     private var suppressSeekBarCallback = false
     private var suppressTargetSizeCallback = false
+    private var suppressAutoLootSpeedCallback = false
+    private var suppressAutoLootTapsCallback = false
     private var lastIsLandscape: Boolean? = null
 
     private var expandedPanel: View? = null
@@ -70,6 +72,10 @@ class ControlBubbleOverlay(
 
     private var seekTargetSize: SeekBar? = null
     private var tvTargetSizeValue: TextView? = null
+    private var seekAutoLootSpeed: SeekBar? = null
+    private var tvAutoLootSpeedValue: TextView? = null
+    private var seekAutoLootTaps: SeekBar? = null
+    private var tvAutoLootTapsValue: TextView? = null
     private var resetTargetSizeBtn: TextView? = null
     private var saveSettingsBtn: TextView? = null
     private var settingsBackBtn: TextView? = null
@@ -270,7 +276,7 @@ class ControlBubbleOverlay(
             alpha = if (!state.isRunning) 1.0f else 0.45f
         }
 
-        // Settings: Target Size slider
+        // Settings: Target Size, AutoLoot Tap Speed, AutoLoot Tap Count sliders
         tvTargetSizeValue?.text = context.getString(R.string.target_size_dp_format, state.targetSizeDp)
         seekTargetSize?.let { bar ->
             val expectedProgress =
@@ -280,6 +286,32 @@ class ControlBubbleOverlay(
                 suppressTargetSizeCallback = true
                 bar.progress = expectedProgress
                 suppressTargetSizeCallback = false
+            }
+        }
+
+        tvAutoLootSpeedValue?.text = context.getString(R.string.delay_ms_format, state.autoLootIntervalMs)
+        seekAutoLootSpeed?.let { bar ->
+            val expectedProgress =
+                ((state.autoLootIntervalMs - SkillSlotConstants.MIN_AUTO_LOOT_SPEED_MS) /
+                    SkillSlotConstants.STEP_AUTO_LOOT_SPEED_MS)
+                    .coerceIn(0, bar.max)
+            if (bar.progress != expectedProgress) {
+                suppressAutoLootSpeedCallback = true
+                bar.progress = expectedProgress
+                suppressAutoLootSpeedCallback = false
+            }
+        }
+
+        tvAutoLootTapsValue?.text = context.getString(R.string.auto_loot_taps_format, state.autoLootTapCount)
+        seekAutoLootTaps?.let { bar ->
+            val expectedProgress =
+                ((state.autoLootTapCount - SkillSlotConstants.MIN_AUTO_LOOT_TAPS) /
+                    SkillSlotConstants.STEP_AUTO_LOOT_TAPS)
+                    .coerceIn(0, bar.max)
+            if (bar.progress != expectedProgress) {
+                suppressAutoLootTapsCallback = true
+                bar.progress = expectedProgress
+                suppressAutoLootTapsCallback = false
             }
         }
 
@@ -354,6 +386,10 @@ class ControlBubbleOverlay(
 
         seekTargetSize = view.findViewById(R.id.seekFloatTargetSize)
         tvTargetSizeValue = view.findViewById(R.id.tvFloatTargetSizeValue)
+        seekAutoLootSpeed = view.findViewById(R.id.seekFloatAutoLootSpeed)
+        tvAutoLootSpeedValue = view.findViewById(R.id.tvFloatAutoLootSpeedValue)
+        seekAutoLootTaps = view.findViewById(R.id.seekFloatAutoLootTaps)
+        tvAutoLootTapsValue = view.findViewById(R.id.tvFloatAutoLootTapsValue)
         resetTargetSizeBtn = view.findViewById(R.id.btnFloatResetTargetSize)
         saveSettingsBtn = view.findViewById(R.id.btnFloatSaveSettings)
         settingsBackBtn = view.findViewById(R.id.btnFloatSettingsBack)
@@ -365,6 +401,14 @@ class ControlBubbleOverlay(
         seekTargetSize?.max =
             (SkillSlotConstants.MAX_TARGET_SIZE_DP - SkillSlotConstants.MIN_TARGET_SIZE_DP) /
                 SkillSlotConstants.STEP_TARGET_SIZE_DP
+
+        seekAutoLootSpeed?.max =
+            (SkillSlotConstants.MAX_AUTO_LOOT_SPEED_MS - SkillSlotConstants.MIN_AUTO_LOOT_SPEED_MS) /
+                SkillSlotConstants.STEP_AUTO_LOOT_SPEED_MS
+
+        seekAutoLootTaps?.max =
+            (SkillSlotConstants.MAX_AUTO_LOOT_TAPS - SkillSlotConstants.MIN_AUTO_LOOT_TAPS) /
+                SkillSlotConstants.STEP_AUTO_LOOT_TAPS
 
         val chipIds = mapOf(
             1 to R.id.chipSlot1,
@@ -427,7 +471,7 @@ class ControlBubbleOverlay(
         }
 
         resetTargetSizeBtn?.setOnClickListener {
-            RotationRepository.setTargetSizeDp(SkillSlotConstants.DEFAULT_TARGET_SIZE_DP)
+            RotationRepository.resetSettingsDefaults()
         }
 
         saveSettingsBtn?.setOnClickListener {
@@ -525,6 +569,30 @@ class ControlBubbleOverlay(
                 val sizeDp = SkillSlotConstants.MIN_TARGET_SIZE_DP +
                     progress * SkillSlotConstants.STEP_TARGET_SIZE_DP
                 RotationRepository.setTargetSizeDp(sizeDp)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
+        seekAutoLootSpeed?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (!fromUser || suppressAutoLootSpeedCallback) return
+                val speedMs = SkillSlotConstants.MIN_AUTO_LOOT_SPEED_MS +
+                    progress * SkillSlotConstants.STEP_AUTO_LOOT_SPEED_MS
+                RotationRepository.setAutoLootIntervalMs(speedMs)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
+        seekAutoLootTaps?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (!fromUser || suppressAutoLootTapsCallback) return
+                val count = SkillSlotConstants.MIN_AUTO_LOOT_TAPS +
+                    progress * SkillSlotConstants.STEP_AUTO_LOOT_TAPS
+                RotationRepository.setAutoLootTapCount(count)
             }
 
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}

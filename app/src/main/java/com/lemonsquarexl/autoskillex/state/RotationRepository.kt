@@ -22,6 +22,8 @@ data class RotationUiState(
     val autoHealSlotId: Int = SkillSlotConstants.DEFAULT_AUTO_HEAL_SLOT_ID,
     val autoLootOn: Boolean = false,
     val autoLootTarget: AutoLootTarget = AutoLootTarget(),
+    val autoLootIntervalMs: Int = SkillSlotConstants.DEFAULT_AUTO_LOOT_SPEED_MS,
+    val autoLootTapCount: Int = SkillSlotConstants.DEFAULT_AUTO_LOOT_TAPS,
     val targetSizeDp: Int = SkillSlotConstants.DEFAULT_TARGET_SIZE_DP,
     val accessibilityConnected: Boolean = false,
     val showControlBubble: Boolean = true,
@@ -72,6 +74,8 @@ object RotationRepository {
         val savedAutoHealSlot = prefs.loadAutoHealSlotId()
         val savedAutoLootOn = prefs.loadAutoLootOn()
         val savedAutoLootTarget = prefs.loadAutoLootTarget()
+        val savedAutoLootIntervalMs = prefs.loadAutoLootIntervalMs()
+        val savedAutoLootTapCount = prefs.loadAutoLootTapCount()
         val savedTargetSizeDp = prefs.loadTargetSizeDp()
         val savedSlots = prefs.loadSlots().map { slot ->
             if (slot.slotId == savedAutoHealSlot) slot.copy(enabled = false) else slot
@@ -92,6 +96,8 @@ object RotationRepository {
             autoHealSlotId = savedAutoHealSlot,
             autoLootOn = savedAutoLootOn,
             autoLootTarget = savedAutoLootTarget,
+            autoLootIntervalMs = savedAutoLootIntervalMs,
+            autoLootTapCount = savedAutoLootTapCount,
             targetSizeDp = savedTargetSizeDp,
             showControlBubble = savedBubble,
             lockSkillOn = savedLockSkill,
@@ -270,6 +276,37 @@ object RotationRepository {
         )
         _state.update { it.copy(targetSizeDp = finalDp) }
         prefs.saveTargetSizeDp(finalDp)
+    }
+
+    fun setAutoLootIntervalMs(rawMs: Int) {
+        val clamped = rawMs.coerceIn(
+            SkillSlotConstants.MIN_AUTO_LOOT_SPEED_MS,
+            SkillSlotConstants.MAX_AUTO_LOOT_SPEED_MS
+        )
+        val stepped = SkillSlotConstants.MIN_AUTO_LOOT_SPEED_MS +
+            ((clamped - SkillSlotConstants.MIN_AUTO_LOOT_SPEED_MS + SkillSlotConstants.STEP_AUTO_LOOT_SPEED_MS / 2) /
+                SkillSlotConstants.STEP_AUTO_LOOT_SPEED_MS) * SkillSlotConstants.STEP_AUTO_LOOT_SPEED_MS
+        val finalMs = stepped.coerceIn(
+            SkillSlotConstants.MIN_AUTO_LOOT_SPEED_MS,
+            SkillSlotConstants.MAX_AUTO_LOOT_SPEED_MS
+        )
+        _state.update { it.copy(autoLootIntervalMs = finalMs) }
+        prefs.saveAutoLootIntervalMs(finalMs)
+    }
+
+    fun setAutoLootTapCount(rawCount: Int) {
+        val finalCount = rawCount.coerceIn(
+            SkillSlotConstants.MIN_AUTO_LOOT_TAPS,
+            SkillSlotConstants.MAX_AUTO_LOOT_TAPS
+        )
+        _state.update { it.copy(autoLootTapCount = finalCount) }
+        prefs.saveAutoLootTapCount(finalCount)
+    }
+
+    fun resetSettingsDefaults() {
+        setTargetSizeDp(SkillSlotConstants.DEFAULT_TARGET_SIZE_DP)
+        setAutoLootIntervalMs(SkillSlotConstants.DEFAULT_AUTO_LOOT_SPEED_MS)
+        setAutoLootTapCount(SkillSlotConstants.DEFAULT_AUTO_LOOT_TAPS)
     }
 
     fun updateBubblePosition(x: Int, y: Int, isLandscape: Boolean) {

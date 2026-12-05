@@ -7,9 +7,16 @@ object SkillSlotConstants {
     /** Minimum delay in ms before the next slot fires after AutoHeal triggers (matches AHK AutoHealMinHoldMs). */
     const val AUTO_HEAL_MIN_HOLD_MS: Long = 4000L
 
-    /** AutoLoot batch size & fixed 0.5s (500ms) cadence fired after each executed skill. */
-    const val AUTO_LOOT_BATCH_TAPS: Int = 10
-    const val AUTO_LOOT_INTERVAL_MS: Long = 500L
+    /** AutoLoot tap speed (ms) and tap count bounds & defaults (executed after each skill). */
+    const val MIN_AUTO_LOOT_SPEED_MS: Int = 30
+    const val MAX_AUTO_LOOT_SPEED_MS: Int = 2000
+    const val STEP_AUTO_LOOT_SPEED_MS: Int = 10
+    const val DEFAULT_AUTO_LOOT_SPEED_MS: Int = 500
+
+    const val MIN_AUTO_LOOT_TAPS: Int = 1
+    const val MAX_AUTO_LOOT_TAPS: Int = 30
+    const val STEP_AUTO_LOOT_TAPS: Int = 1
+    const val DEFAULT_AUTO_LOOT_TAPS: Int = 10
 
     /** Default designated AutoHeal slot (matches AHK AutoHealKey := "7"). */
     const val DEFAULT_AUTO_HEAL_SLOT_ID: Int = 7

@@ -268,17 +268,15 @@ class RotationForegroundService : Service() {
     }
 
     /**
-     * Fires 10 taps on the placed AutoLoot bullseye target at a fixed 500ms (0.5s) cadence
+     * Fires configured number of taps on the placed AutoLoot bullseye target at the configured speed
      * after each executed skill while AutoLoot is turned ON.
      */
     private suspend fun runAutoLootBatch(accessibility: AutoSkillexAccessibilityService) {
-        val postTapWaitMs =
-            (SkillSlotConstants.AUTO_LOOT_INTERVAL_MS - SkillSlotConstants.HOLD_MS).coerceAtLeast(1L)
-
-        for (tap in 1..SkillSlotConstants.AUTO_LOOT_BATCH_TAPS) {
-            if (!currentCoroutineContext().isActive) break
+        var tap = 1
+        while (currentCoroutineContext().isActive) {
             val st = RotationRepository.state.value
             if (!st.isRunning || !st.autoLootOn || !st.autoLootTarget.exists) break
+            if (tap > st.autoLootTapCount) break
 
             val (screenW, screenH) = targetOverlayManager.screenSize()
             val isLandscape = screenW > screenH
@@ -287,9 +285,12 @@ class RotationForegroundService : Service() {
                     ?: (st.autoLootTarget.centerXFor(isLandscape) to st.autoLootTarget.centerYFor(isLandscape))
             }
 
+            val intervalMs = st.autoLootIntervalMs.toLong().coerceAtLeast(SkillSlotConstants.MIN_AUTO_LOOT_SPEED_MS.toLong())
+            val holdMs = minOf(SkillSlotConstants.HOLD_MS, (intervalMs - 10L).coerceAtLeast(15L))
+
             RotationRepository.setActiveAutoLootCasting(true)
-            withTimeoutOrNull(SkillSlotConstants.HOLD_MS + 1500L) {
-                accessibility.tapAt(tapX, tapY, SkillSlotConstants.HOLD_MS)
+            withTimeoutOrNull(holdMs + 1500L) {
+                accessibility.tapAt(tapX, tapY, holdMs)
             }
             RotationRepository.setActiveAutoLootCasting(false)
 
@@ -297,7 +298,10 @@ class RotationForegroundService : Service() {
             if (!currentCoroutineContext().isActive || !afterTap.isRunning || !afterTap.autoLootOn) {
                 break
             }
+            val postWaitInterval = afterTap.autoLootIntervalMs.toLong()
+            val postTapWaitMs = (postWaitInterval - holdMs).coerceAtLeast(1L)
             delay(postTapWaitMs)
+            tap++
         }
         RotationRepository.setActiveAutoLootCasting(false)
     }

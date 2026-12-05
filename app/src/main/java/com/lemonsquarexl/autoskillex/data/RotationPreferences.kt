@@ -77,6 +77,25 @@ class RotationPreferences(context: Context) {
         prefs.edit().putString(KEY_AUTO_LOOT_TARGET_JSON, encodeAutoLootJson(target)).apply()
     }
 
+    fun loadAutoLootIntervalMs(): Int {
+        val raw = prefs.getInt(KEY_AUTO_LOOT_INTERVAL_MS, SkillSlotConstants.DEFAULT_AUTO_LOOT_SPEED_MS)
+        return clampAutoLootSpeed(raw)
+    }
+
+    fun saveAutoLootIntervalMs(intervalMs: Int) {
+        prefs.edit().putInt(KEY_AUTO_LOOT_INTERVAL_MS, clampAutoLootSpeed(intervalMs)).apply()
+    }
+
+    fun loadAutoLootTapCount(): Int {
+        val raw = prefs.getInt(KEY_AUTO_LOOT_TAP_COUNT, SkillSlotConstants.DEFAULT_AUTO_LOOT_TAPS)
+        return raw.coerceIn(SkillSlotConstants.MIN_AUTO_LOOT_TAPS, SkillSlotConstants.MAX_AUTO_LOOT_TAPS)
+    }
+
+    fun saveAutoLootTapCount(count: Int) {
+        val clamped = count.coerceIn(SkillSlotConstants.MIN_AUTO_LOOT_TAPS, SkillSlotConstants.MAX_AUTO_LOOT_TAPS)
+        prefs.edit().putInt(KEY_AUTO_LOOT_TAP_COUNT, clamped).apply()
+    }
+
     fun loadTargetSizeDp(): Int {
         val raw = prefs.getInt(KEY_TARGET_SIZE_DP, SkillSlotConstants.DEFAULT_TARGET_SIZE_DP)
         return raw.coerceIn(SkillSlotConstants.MIN_TARGET_SIZE_DP, SkillSlotConstants.MAX_TARGET_SIZE_DP)
@@ -173,6 +192,11 @@ class RotationPreferences(context: Context) {
             .putInt(KEY_AUTO_HEAL_SLOT_ID, safeHealSlot)
             .putBoolean(KEY_AUTO_LOOT_ON, state.autoLootOn)
             .putString(KEY_AUTO_LOOT_TARGET_JSON, encodeAutoLootJson(state.autoLootTarget))
+            .putInt(KEY_AUTO_LOOT_INTERVAL_MS, clampAutoLootSpeed(state.autoLootIntervalMs))
+            .putInt(
+                KEY_AUTO_LOOT_TAP_COUNT,
+                state.autoLootTapCount.coerceIn(SkillSlotConstants.MIN_AUTO_LOOT_TAPS, SkillSlotConstants.MAX_AUTO_LOOT_TAPS)
+            )
             .putInt(KEY_TARGET_SIZE_DP, clampedSize)
             .putBoolean(KEY_SHOW_CONTROL_BUBBLE, state.showControlBubble)
             .putBoolean(KEY_LOCK_SKILL_ON, state.lockSkillOn)
@@ -223,6 +247,18 @@ class RotationPreferences(context: Context) {
             .coerceIn(SkillSlotConstants.MIN_DELAY_MS, SkillSlotConstants.MAX_DELAY_MS)
     }
 
+    private fun clampAutoLootSpeed(value: Int): Int {
+        val clamped = value.coerceIn(
+            SkillSlotConstants.MIN_AUTO_LOOT_SPEED_MS,
+            SkillSlotConstants.MAX_AUTO_LOOT_SPEED_MS
+        )
+        val steps = (clamped - SkillSlotConstants.MIN_AUTO_LOOT_SPEED_MS +
+            SkillSlotConstants.STEP_AUTO_LOOT_SPEED_MS / 2) / SkillSlotConstants.STEP_AUTO_LOOT_SPEED_MS
+        return (SkillSlotConstants.MIN_AUTO_LOOT_SPEED_MS +
+            steps * SkillSlotConstants.STEP_AUTO_LOOT_SPEED_MS)
+            .coerceIn(SkillSlotConstants.MIN_AUTO_LOOT_SPEED_MS, SkillSlotConstants.MAX_AUTO_LOOT_SPEED_MS)
+    }
+
     companion object {
         private const val PREFS_NAME = "autoskillex_prefs"
         private const val KEY_ACTIVE_DELAY_MS = "active_delay_ms"
@@ -231,6 +267,8 @@ class RotationPreferences(context: Context) {
         private const val KEY_AUTO_HEAL_SLOT_ID = "auto_heal_slot_id"
         private const val KEY_AUTO_LOOT_ON = "auto_loot_on"
         private const val KEY_AUTO_LOOT_TARGET_JSON = "auto_loot_target_json"
+        private const val KEY_AUTO_LOOT_INTERVAL_MS = "auto_loot_interval_ms"
+        private const val KEY_AUTO_LOOT_TAP_COUNT = "auto_loot_tap_count"
         private const val KEY_TARGET_SIZE_DP = "target_size_dp"
         private const val KEY_SHOW_CONTROL_BUBBLE = "show_control_bubble"
         private const val KEY_LOCK_SKILL_ON = "lock_skill_on"

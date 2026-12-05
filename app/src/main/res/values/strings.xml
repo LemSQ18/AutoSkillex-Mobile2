@@ -31,7 +31,10 @@
     <string name="target_size_label">Target Size</string>
     <string name="target_size_dp_format">%1$d dp</string>
     <string name="target_size_hint">Resizes draggable target circles on screen.</string>
-    <string name="reset_target_size">Reset Default (48 dp)</string>
+    <string name="auto_loot_speed_label">AutoLoot Tap Speed</string>
+    <string name="auto_loot_taps_label">AutoLoot Taps</string>
+    <string name="auto_loot_taps_format">%1$d taps</string>
+    <string name="reset_settings_defaults">Reset Defaults</string>
     <string name="save_settings">Save Settings</string>
     <string name="settings_saved">Settings Saved</string>
     <string name="back">Back</string>
