@@ -807,6 +807,18 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/btnFloatLicense"
+                android:layout_width="match_parent"
+                android:layout_height="24dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_btn_surface"
+                android:gravity="center"
+                android:text="@string/license_button"
+                android:textColor="@color/accent_blue_border"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:id="@+id/btnFloatSettingsBack"
                 android:layout_width="match_parent"
                 android:layout_height="24dp"

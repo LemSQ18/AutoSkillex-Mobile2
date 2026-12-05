@@ -19,6 +19,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.lemonsquarexl.autoskillex.R
 import com.lemonsquarexl.autoskillex.accessibility.AutoSkillexAccessibilityService
+import com.lemonsquarexl.autoskillex.license.LicenseActivity
+import com.lemonsquarexl.autoskillex.license.LicenseManager
 import com.lemonsquarexl.autoskillex.model.SkillSlotConstants
 import com.lemonsquarexl.autoskillex.overlay.ControlBubbleOverlay
 import com.lemonsquarexl.autoskillex.overlay.TargetOverlayManager
@@ -27,6 +29,7 @@ import com.lemonsquarexl.autoskillex.ui.OnboardingActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
@@ -51,9 +54,13 @@ class RotationForegroundService : Service() {
     /** 1-based rotation index matching the original AHK script; reset only on fresh Start. */
     private var rotationIndex: Int = 1
 
+    /** Tracks last uptime when trialMinutesLeft() was checked during an active rotation. */
+    private var lastTrialCheckUptime: Long = 0L
+
     override fun onCreate() {
         super.onCreate()
         RotationRepository.init(this)
+        LicenseManager.init(this)
         createNotificationChannel()
 
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -172,6 +179,11 @@ class RotationForegroundService : Service() {
     private fun startRotation() {
         if (RotationRepository.state.value.isRunning) return
 
+        if (!LicenseManager.isLicensed() && LicenseManager.trialMinutesLeft() <= 0L) {
+            openLicenseScreen(forced = true)
+            return
+        }
+
         if (AutoSkillexAccessibilityService.instance == null) {
             Toast.makeText(this, R.string.toast_enable_accessibility, Toast.LENGTH_LONG).show()
             val intent = Intent(this, OnboardingActivity::class.java).apply {
@@ -207,16 +219,45 @@ class RotationForegroundService : Service() {
         RotationRepository.setRunning(false)
     }
 
+    private fun openLicenseScreen(forced: Boolean) {
+        floatingAppOverlay.collapseOverlay()
+        val intent = Intent(this, LicenseActivity::class.java).apply {
+            putExtra(LicenseActivity.EXTRA_FORCED, forced)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        startActivity(intent)
+    }
+
+    private suspend fun ensureTrialStillValid(): Boolean {
+        if (LicenseManager.isLicensed()) return true
+        val nowUptime = SystemClock.uptimeMillis()
+        if (nowUptime - lastTrialCheckUptime < TRIAL_CHECK_INTERVAL_MS) {
+            return true
+        }
+        lastTrialCheckUptime = nowUptime
+        if (LicenseManager.trialMinutesLeft() <= 0L) {
+            withContext(NonCancellable + Dispatchers.Main) {
+                stopRotation()
+                openLicenseScreen(forced = true)
+            }
+            return false
+        }
+        return true
+    }
+
     /**
      * Skill rotation loop:
      * - Rebuilds enabled slots (1..9,0 order, including AutoHeal slot when AutoHeal is ON) every tick.
      * - Highlights active target with yellow glow while dispatching 80ms tap via AccessibilityService.
      * - Re-arms Delay timer AFTER the tap completes, anchored with SystemClock.uptimeMillis().
      * - When AutoLoot is ON and placed, runs a 10-tap AutoLoot batch at 500ms speed after each executed skill.
+     * - Re-checks trialMinutesLeft() every ~30s while unlicensed and stops + opens LicenseActivity at 0.
      */
     private suspend fun runRotationLoop() {
         var skillsSinceAutoLoot = 0
+        lastTrialCheckUptime = SystemClock.uptimeMillis()
         while (currentCoroutineContext().isActive && RotationRepository.state.value.isRunning) {
+            if (!ensureTrialStillValid()) break
             val tickStartUptime = SystemClock.uptimeMillis()
             val snapshot = RotationRepository.state.value
             val accessibility = AutoSkillexAccessibilityService.instance
@@ -281,6 +322,7 @@ class RotationForegroundService : Service() {
     private suspend fun runAutoLootBatch(accessibility: AutoSkillexAccessibilityService) {
         var tap = 1
         while (currentCoroutineContext().isActive) {
+            if (!ensureTrialStillValid()) break
             val st = RotationRepository.state.value
             if (!st.isRunning || !st.autoLootOn || !st.autoLootTarget.exists) break
             if (tap > st.autoLootTapCount) break
@@ -424,6 +466,7 @@ class RotationForegroundService : Service() {
     companion object {
         private const val CHANNEL_ID = "autoskillex_rotation"
         private const val NOTIFICATION_ID = 1001
+        private const val TRIAL_CHECK_INTERVAL_MS = 30_000L
 
         const val ACTION_START_ROTATION = "com.lemonsquarexl.autoskillex.START_ROTATION"
         const val ACTION_STOP_ROTATION = "com.lemonsquarexl.autoskillex.STOP_ROTATION"

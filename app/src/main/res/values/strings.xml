@@ -64,4 +64,24 @@
     <string name="toast_no_active_targets">No active targets yet — tap a target circle or 1–0 chip to enable it.</string>
     <string name="toast_targets_locked">Skill targets are locked — tap Lock Skill to unlock before deleting.</string>
     <string name="toast_place_autoloot">Tap the bullseye icon to place the AutoLoot target on screen.</string>
+
+    <string name="license_button">License</string>
+    <string name="license_title">License &amp; Trial</string>
+    <string name="license_subtitle">AutoSkillex Activation</string>
+    <string name="license_close">Close</string>
+    <string name="license_status_label">Status</string>
+    <string name="license_status_licensed">Licensed</string>
+    <string name="license_status_trial_format">Trial: %1$dd %2$dh %3$dm left</string>
+    <string name="license_forced_notice">Trial expired. Enter a valid license key to unlock skill rotation.</string>
+    <string name="license_your_code">Your Code</string>
+    <string name="license_copy">Copy</string>
+    <string name="license_share">Share</string>
+    <string name="license_share_subject">AutoSkillex Device Code</string>
+    <string name="license_code_copied">Device code copied</string>
+    <string name="license_enter_key">Enter License Key</string>
+    <string name="license_key_hint">ASK-XXXX-XXXX</string>
+    <string name="license_activate">Activate</string>
+    <string name="license_active">License Active</string>
+    <string name="license_verified">License Verified</string>
+    <string name="license_invalid_key">Invalid License Key</string>
 </resources>

@@ -24,6 +24,13 @@
             android:screenOrientation="unspecified" />
 
         <activity
+            android:name=".license.LicenseActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="unspecified"
+            android:theme="@style/Theme.AutoSkillex" />
+
+        <activity
             android:name=".ui.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"

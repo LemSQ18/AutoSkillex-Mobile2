@@ -2,6 +2,7 @@ package com.lemonsquarexl.autoskillex.overlay
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
@@ -20,6 +21,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.lemonsquarexl.autoskillex.R
+import com.lemonsquarexl.autoskillex.license.LicenseActivity
 import com.lemonsquarexl.autoskillex.model.SkillSlot
 import com.lemonsquarexl.autoskillex.model.SkillSlotConstants
 import com.lemonsquarexl.autoskillex.state.RotationRepository
@@ -81,6 +83,7 @@ class ControlBubbleOverlay(
     private var tvAutoLootEveryValue: TextView? = null
     private var resetTargetSizeBtn: TextView? = null
     private var saveSettingsBtn: TextView? = null
+    private var licenseBtn: TextView? = null
     private var settingsBackBtn: TextView? = null
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -369,6 +372,15 @@ class ControlBubbleOverlay(
         runCatching { windowManager.updateViewLayout(view, layoutParams) }
     }
 
+    fun collapseOverlay() {
+        isCollapsed = true
+        isHealPickerOpen = false
+        isSettingsOpen = false
+        if (rootView != null) {
+            update(RotationRepository.state.value)
+        }
+    }
+
     fun hide() {
         resetSaveLabelRunnable?.let { mainHandler.removeCallbacks(it) }
         resetSaveLabelRunnable = null
@@ -414,6 +426,7 @@ class ControlBubbleOverlay(
         tvAutoLootEveryValue = view.findViewById(R.id.tvFloatAutoLootEveryValue)
         resetTargetSizeBtn = view.findViewById(R.id.btnFloatResetTargetSize)
         saveSettingsBtn = view.findViewById(R.id.btnFloatSaveSettings)
+        licenseBtn = view.findViewById(R.id.btnFloatLicense)
         settingsBackBtn = view.findViewById(R.id.btnFloatSettingsBack)
 
         seekCastSpeed?.max =
@@ -515,11 +528,17 @@ class ControlBubbleOverlay(
             }
         }
 
+        licenseBtn?.setOnClickListener {
+            collapseOverlay()
+            val intent = Intent(context, LicenseActivity::class.java).apply {
+                putExtra(LicenseActivity.EXTRA_FORCED, false)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            context.startActivity(intent)
+        }
+
         collapseBtn?.setOnClickListener {
-            isCollapsed = true
-            isHealPickerOpen = false
-            isSettingsOpen = false
-            update(RotationRepository.state.value)
+            collapseOverlay()
         }
 
         slotChips.forEach { (slotId, chip) ->
