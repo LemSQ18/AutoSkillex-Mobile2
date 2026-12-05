@@ -24,6 +24,7 @@ data class RotationUiState(
     val autoLootTarget: AutoLootTarget = AutoLootTarget(),
     val autoLootIntervalMs: Int = SkillSlotConstants.DEFAULT_AUTO_LOOT_SPEED_MS,
     val autoLootTapCount: Int = SkillSlotConstants.DEFAULT_AUTO_LOOT_TAPS,
+    val autoLootEverySkills: Int = SkillSlotConstants.DEFAULT_AUTO_LOOT_EVERY_SKILLS,
     val targetSizeDp: Int = SkillSlotConstants.DEFAULT_TARGET_SIZE_DP,
     val accessibilityConnected: Boolean = false,
     val showControlBubble: Boolean = true,
@@ -76,6 +77,7 @@ object RotationRepository {
         val savedAutoLootTarget = prefs.loadAutoLootTarget()
         val savedAutoLootIntervalMs = prefs.loadAutoLootIntervalMs()
         val savedAutoLootTapCount = prefs.loadAutoLootTapCount()
+        val savedAutoLootEverySkills = prefs.loadAutoLootEverySkills()
         val savedTargetSizeDp = prefs.loadTargetSizeDp()
         val savedSlots = prefs.loadSlots().map { slot ->
             if (slot.slotId == savedAutoHealSlot) slot.copy(enabled = false) else slot
@@ -98,6 +100,7 @@ object RotationRepository {
             autoLootTarget = savedAutoLootTarget,
             autoLootIntervalMs = savedAutoLootIntervalMs,
             autoLootTapCount = savedAutoLootTapCount,
+            autoLootEverySkills = savedAutoLootEverySkills,
             targetSizeDp = savedTargetSizeDp,
             showControlBubble = savedBubble,
             lockSkillOn = savedLockSkill,
@@ -303,10 +306,20 @@ object RotationRepository {
         prefs.saveAutoLootTapCount(finalCount)
     }
 
+    fun setAutoLootEverySkills(rawSkills: Int) {
+        val finalSkills = rawSkills.coerceIn(
+            SkillSlotConstants.MIN_AUTO_LOOT_EVERY_SKILLS,
+            SkillSlotConstants.MAX_AUTO_LOOT_EVERY_SKILLS
+        )
+        _state.update { it.copy(autoLootEverySkills = finalSkills) }
+        prefs.saveAutoLootEverySkills(finalSkills)
+    }
+
     fun resetSettingsDefaults() {
         setTargetSizeDp(SkillSlotConstants.DEFAULT_TARGET_SIZE_DP)
         setAutoLootIntervalMs(SkillSlotConstants.DEFAULT_AUTO_LOOT_SPEED_MS)
         setAutoLootTapCount(SkillSlotConstants.DEFAULT_AUTO_LOOT_TAPS)
+        setAutoLootEverySkills(SkillSlotConstants.DEFAULT_AUTO_LOOT_EVERY_SKILLS)
     }
 
     fun updateBubblePosition(x: Int, y: Int, isLandscape: Boolean) {

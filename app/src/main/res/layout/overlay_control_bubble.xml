@@ -737,7 +737,44 @@
                 <SeekBar
                     android:id="@+id/seekFloatAutoLootTaps"
                     android:layout_width="match_parent"
-                    android:layout_height="20dp"
+                    android:layout_height="18dp"
+                    android:layout_marginTop="2dp"
+                    android:paddingTop="0dp"
+                    android:paddingBottom="0dp"
+                    android:progressTint="@color/accent_blue"
+                    android:thumbTint="@color/accent_blue" />
+
+                <!-- AutoLoot Every N Skills -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/auto_loot_every_label"
+                        android:textColor="@color/text_muted"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvFloatAutoLootEveryValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="1 skill"
+                        android:textColor="@color/white"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <SeekBar
+                    android:id="@+id/seekFloatAutoLootEvery"
+                    android:layout_width="match_parent"
+                    android:layout_height="18dp"
                     android:layout_marginTop="2dp"
                     android:paddingTop="0dp"
                     android:paddingBottom="0dp"

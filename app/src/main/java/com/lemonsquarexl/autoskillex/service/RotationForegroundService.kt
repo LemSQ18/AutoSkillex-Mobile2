@@ -215,6 +215,7 @@ class RotationForegroundService : Service() {
      * - When AutoLoot is ON and placed, runs a 10-tap AutoLoot batch at 500ms speed after each executed skill.
      */
     private suspend fun runRotationLoop() {
+        var skillsSinceAutoLoot = 0
         while (currentCoroutineContext().isActive && RotationRepository.state.value.isRunning) {
             val tickStartUptime = SystemClock.uptimeMillis()
             val snapshot = RotationRepository.state.value
@@ -262,7 +263,13 @@ class RotationForegroundService : Service() {
 
             val postDelayState = RotationRepository.state.value
             if (postDelayState.isRunning && postDelayState.autoLootOn && postDelayState.autoLootTarget.exists) {
-                runAutoLootBatch(accessibility)
+                skillsSinceAutoLoot++
+                if (skillsSinceAutoLoot >= postDelayState.autoLootEverySkills) {
+                    skillsSinceAutoLoot = 0
+                    runAutoLootBatch(accessibility)
+                }
+            } else {
+                skillsSinceAutoLoot = 0
             }
         }
     }

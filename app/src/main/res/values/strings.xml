@@ -34,6 +34,9 @@
     <string name="auto_loot_speed_label">AutoLoot Tap Speed</string>
     <string name="auto_loot_taps_label">AutoLoot Taps</string>
     <string name="auto_loot_taps_format">%1$d taps</string>
+    <string name="auto_loot_every_label">AutoLoot Every</string>
+    <string name="auto_loot_every_one">1 skill</string>
+    <string name="auto_loot_every_many">%1$d skills</string>
     <string name="reset_settings_defaults">Reset Defaults</string>
     <string name="save_settings">Save Settings</string>
     <string name="settings_saved">Settings Saved</string>

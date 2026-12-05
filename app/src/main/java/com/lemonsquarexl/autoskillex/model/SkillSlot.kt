@@ -18,6 +18,11 @@ object SkillSlotConstants {
     const val STEP_AUTO_LOOT_TAPS: Int = 1
     const val DEFAULT_AUTO_LOOT_TAPS: Int = 10
 
+    const val MIN_AUTO_LOOT_EVERY_SKILLS: Int = 1
+    const val MAX_AUTO_LOOT_EVERY_SKILLS: Int = 10
+    const val STEP_AUTO_LOOT_EVERY_SKILLS: Int = 1
+    const val DEFAULT_AUTO_LOOT_EVERY_SKILLS: Int = 1
+
     /** Default designated AutoHeal slot (matches AHK AutoHealKey := "7"). */
     const val DEFAULT_AUTO_HEAL_SLOT_ID: Int = 7
 

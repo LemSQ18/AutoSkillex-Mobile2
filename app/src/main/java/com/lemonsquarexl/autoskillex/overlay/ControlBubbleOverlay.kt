@@ -46,6 +46,7 @@ class ControlBubbleOverlay(
     private var suppressTargetSizeCallback = false
     private var suppressAutoLootSpeedCallback = false
     private var suppressAutoLootTapsCallback = false
+    private var suppressAutoLootEveryCallback = false
     private var lastIsLandscape: Boolean? = null
 
     private var expandedPanel: View? = null
@@ -76,6 +77,8 @@ class ControlBubbleOverlay(
     private var tvAutoLootSpeedValue: TextView? = null
     private var seekAutoLootTaps: SeekBar? = null
     private var tvAutoLootTapsValue: TextView? = null
+    private var seekAutoLootEvery: SeekBar? = null
+    private var tvAutoLootEveryValue: TextView? = null
     private var resetTargetSizeBtn: TextView? = null
     private var saveSettingsBtn: TextView? = null
     private var settingsBackBtn: TextView? = null
@@ -315,6 +318,23 @@ class ControlBubbleOverlay(
             }
         }
 
+        tvAutoLootEveryValue?.text = if (state.autoLootEverySkills == 1) {
+            context.getString(R.string.auto_loot_every_one)
+        } else {
+            context.getString(R.string.auto_loot_every_many, state.autoLootEverySkills)
+        }
+        seekAutoLootEvery?.let { bar ->
+            val expectedProgress =
+                ((state.autoLootEverySkills - SkillSlotConstants.MIN_AUTO_LOOT_EVERY_SKILLS) /
+                    SkillSlotConstants.STEP_AUTO_LOOT_EVERY_SKILLS)
+                    .coerceIn(0, bar.max)
+            if (bar.progress != expectedProgress) {
+                suppressAutoLootEveryCallback = true
+                bar.progress = expectedProgress
+                suppressAutoLootEveryCallback = false
+            }
+        }
+
         // Start / Stop buttons (mint green + dark text when stopped, crimson + white text when running)
         val running = state.isRunning
         headerStartBtn?.apply {
@@ -390,6 +410,8 @@ class ControlBubbleOverlay(
         tvAutoLootSpeedValue = view.findViewById(R.id.tvFloatAutoLootSpeedValue)
         seekAutoLootTaps = view.findViewById(R.id.seekFloatAutoLootTaps)
         tvAutoLootTapsValue = view.findViewById(R.id.tvFloatAutoLootTapsValue)
+        seekAutoLootEvery = view.findViewById(R.id.seekFloatAutoLootEvery)
+        tvAutoLootEveryValue = view.findViewById(R.id.tvFloatAutoLootEveryValue)
         resetTargetSizeBtn = view.findViewById(R.id.btnFloatResetTargetSize)
         saveSettingsBtn = view.findViewById(R.id.btnFloatSaveSettings)
         settingsBackBtn = view.findViewById(R.id.btnFloatSettingsBack)
@@ -409,6 +431,10 @@ class ControlBubbleOverlay(
         seekAutoLootTaps?.max =
             (SkillSlotConstants.MAX_AUTO_LOOT_TAPS - SkillSlotConstants.MIN_AUTO_LOOT_TAPS) /
                 SkillSlotConstants.STEP_AUTO_LOOT_TAPS
+
+        seekAutoLootEvery?.max =
+            (SkillSlotConstants.MAX_AUTO_LOOT_EVERY_SKILLS - SkillSlotConstants.MIN_AUTO_LOOT_EVERY_SKILLS) /
+                SkillSlotConstants.STEP_AUTO_LOOT_EVERY_SKILLS
 
         val chipIds = mapOf(
             1 to R.id.chipSlot1,
@@ -593,6 +619,18 @@ class ControlBubbleOverlay(
                 val count = SkillSlotConstants.MIN_AUTO_LOOT_TAPS +
                     progress * SkillSlotConstants.STEP_AUTO_LOOT_TAPS
                 RotationRepository.setAutoLootTapCount(count)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
+        seekAutoLootEvery?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (!fromUser || suppressAutoLootEveryCallback) return
+                val skills = SkillSlotConstants.MIN_AUTO_LOOT_EVERY_SKILLS +
+                    progress * SkillSlotConstants.STEP_AUTO_LOOT_EVERY_SKILLS
+                RotationRepository.setAutoLootEverySkills(skills)
             }
 
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}

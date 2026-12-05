@@ -96,6 +96,22 @@ class RotationPreferences(context: Context) {
         prefs.edit().putInt(KEY_AUTO_LOOT_TAP_COUNT, clamped).apply()
     }
 
+    fun loadAutoLootEverySkills(): Int {
+        val raw = prefs.getInt(KEY_AUTO_LOOT_EVERY_SKILLS, SkillSlotConstants.DEFAULT_AUTO_LOOT_EVERY_SKILLS)
+        return raw.coerceIn(
+            SkillSlotConstants.MIN_AUTO_LOOT_EVERY_SKILLS,
+            SkillSlotConstants.MAX_AUTO_LOOT_EVERY_SKILLS
+        )
+    }
+
+    fun saveAutoLootEverySkills(skills: Int) {
+        val clamped = skills.coerceIn(
+            SkillSlotConstants.MIN_AUTO_LOOT_EVERY_SKILLS,
+            SkillSlotConstants.MAX_AUTO_LOOT_EVERY_SKILLS
+        )
+        prefs.edit().putInt(KEY_AUTO_LOOT_EVERY_SKILLS, clamped).apply()
+    }
+
     fun loadTargetSizeDp(): Int {
         val raw = prefs.getInt(KEY_TARGET_SIZE_DP, SkillSlotConstants.DEFAULT_TARGET_SIZE_DP)
         return raw.coerceIn(SkillSlotConstants.MIN_TARGET_SIZE_DP, SkillSlotConstants.MAX_TARGET_SIZE_DP)
@@ -197,6 +213,13 @@ class RotationPreferences(context: Context) {
                 KEY_AUTO_LOOT_TAP_COUNT,
                 state.autoLootTapCount.coerceIn(SkillSlotConstants.MIN_AUTO_LOOT_TAPS, SkillSlotConstants.MAX_AUTO_LOOT_TAPS)
             )
+            .putInt(
+                KEY_AUTO_LOOT_EVERY_SKILLS,
+                state.autoLootEverySkills.coerceIn(
+                    SkillSlotConstants.MIN_AUTO_LOOT_EVERY_SKILLS,
+                    SkillSlotConstants.MAX_AUTO_LOOT_EVERY_SKILLS
+                )
+            )
             .putInt(KEY_TARGET_SIZE_DP, clampedSize)
             .putBoolean(KEY_SHOW_CONTROL_BUBBLE, state.showControlBubble)
             .putBoolean(KEY_LOCK_SKILL_ON, state.lockSkillOn)
@@ -269,6 +292,7 @@ class RotationPreferences(context: Context) {
         private const val KEY_AUTO_LOOT_TARGET_JSON = "auto_loot_target_json"
         private const val KEY_AUTO_LOOT_INTERVAL_MS = "auto_loot_interval_ms"
         private const val KEY_AUTO_LOOT_TAP_COUNT = "auto_loot_tap_count"
+        private const val KEY_AUTO_LOOT_EVERY_SKILLS = "auto_loot_every_skills"
         private const val KEY_TARGET_SIZE_DP = "target_size_dp"
         private const val KEY_SHOW_CONTROL_BUBBLE = "show_control_bubble"
         private const val KEY_LOCK_SKILL_ON = "lock_skill_on"
