@@ -17,6 +17,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.lemonsquarexl.autoskillex.R
 import com.lemonsquarexl.autoskillex.model.SkillSlot
@@ -33,6 +34,7 @@ class ControlBubbleOverlay(
     private val onAddTargetClick: () -> Unit,
     private val onAddAllTargetsClick: () -> Unit,
     private val onClearTargetsClick: () -> Unit,
+    private val onToggleAutoLootTargetClick: () -> Unit,
     private val onCloseAppClick: () -> Unit
 ) {
     private var rootView: View? = null
@@ -42,6 +44,7 @@ class ControlBubbleOverlay(
     private var isHealPickerOpen = false
     private var suppressSeekBarCallback = false
     private var suppressTargetSizeCallback = false
+    private var lastIsLandscape: Boolean? = null
 
     private var expandedPanel: View? = null
     private var mainFace: View? = null
@@ -62,6 +65,8 @@ class ControlBubbleOverlay(
     private var seekCastSpeed: SeekBar? = null
     private var tvCastSpeedValue: TextView? = null
     private var defaultCastBtn: TextView? = null
+    private var autoLootToggleBtn: TextView? = null
+    private var autoLootTargetBtn: ImageButton? = null
 
     private var seekTargetSize: SeekBar? = null
     private var tvTargetSizeValue: TextView? = null
@@ -81,11 +86,15 @@ class ControlBubbleOverlay(
         if (expand) {
             isCollapsed = false
         }
+        val (screenW, screenH) = screenSize()
+        val isLandscape = screenW > screenH
         if (rootView == null) {
             val view = LayoutInflater.from(context).inflate(R.layout.overlay_control_bubble, null)
             bindViews(view)
 
             val density = context.resources.displayMetrics.density
+            val savedPos = if (isLandscape) state.bubbleLandscapePos else state.bubblePortraitPos
+            val defaultXY = (10 * density).roundToInt()
             val layoutParams = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -94,22 +103,49 @@ class ControlBubbleOverlay(
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.START
-                x = (10 * density).roundToInt()
-                y = (10 * density).roundToInt()
+                x = savedPos?.first ?: defaultXY
+                y = savedPos?.second ?: defaultXY
             }
 
             wireInteractions(view, layoutParams)
             windowManager.addView(view, layoutParams)
             rootView = view
             params = layoutParams
+            lastIsLandscape = isLandscape
         }
         update(state)
+    }
+
+    fun onConfigurationChanged(state: RotationUiState) {
+        val layoutParams = params ?: return
+        val (screenW, screenH) = screenSize()
+        val isLandscape = screenW > screenH
+        if (lastIsLandscape != isLandscape) {
+            lastIsLandscape = isLandscape
+            val savedPos = if (isLandscape) state.bubbleLandscapePos else state.bubblePortraitPos
+            if (savedPos != null) {
+                layoutParams.x = savedPos.first
+                layoutParams.y = savedPos.second
+            }
+        }
+        clampToScreen()
     }
 
     fun update(state: RotationUiState) {
         if (rootView == null) {
             show(state)
             return
+        }
+
+        val (screenW, screenH) = screenSize()
+        val isLandscape = screenW > screenH
+        if (lastIsLandscape != null && lastIsLandscape != isLandscape) {
+            lastIsLandscape = isLandscape
+            val savedPos = if (isLandscape) state.bubbleLandscapePos else state.bubblePortraitPos
+            if (savedPos != null) {
+                params?.x = savedPos.first
+                params?.y = savedPos.second
+            }
         }
 
         expandedPanel?.visibility = if (isCollapsed) View.GONE else View.VISIBLE
@@ -173,8 +209,8 @@ class ControlBubbleOverlay(
             alpha = if (isEnabled) 1.0f else 0.45f
         }
         clearAllBtn?.apply {
-            isEnabled = state.existingTargetCount > 0 && !state.isRunning && !state.lockSkillOn
-            alpha = if (isEnabled) 1.0f else 0.45f
+            isEnabled = (state.existingTargetCount > 0 || state.autoLootTarget.exists) && !state.isRunning
+            alpha = if (isEnabled && !state.lockSkillOn) 1.0f else 0.45f
         }
         lockSkillBtn?.apply {
             setBackgroundResource(
@@ -207,6 +243,31 @@ class ControlBubbleOverlay(
             setTextColor(
                 ContextCompat.getColor(context, if (state.isDefaultCast) R.color.white else R.color.text_muted)
             )
+        }
+
+        // AutoLoot toggle + Bullseye target button
+        val isAutoLootCasting = state.isRunning && state.activeAutoLootCasting
+        autoLootToggleBtn?.apply {
+            setBackgroundResource(
+                when {
+                    isAutoLootCasting -> R.drawable.bg_chip_casting
+                    state.autoLootOn -> R.drawable.bg_btn_blue
+                    else -> R.drawable.bg_btn_surface
+                }
+            )
+            setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    if (state.autoLootOn || isAutoLootCasting) R.color.white else R.color.text_muted
+                )
+            )
+        }
+        autoLootTargetBtn?.apply {
+            isEnabled = !state.isRunning
+            setBackgroundResource(
+                if (state.autoLootTarget.exists) R.drawable.bg_btn_blue else R.drawable.bg_btn_surface
+            )
+            alpha = if (!state.isRunning) 1.0f else 0.45f
         }
 
         // Settings: Target Size slider
@@ -288,6 +349,8 @@ class ControlBubbleOverlay(
         seekCastSpeed = view.findViewById(R.id.seekFloatCastSpeed)
         tvCastSpeedValue = view.findViewById(R.id.tvFloatCastSpeedValue)
         defaultCastBtn = view.findViewById(R.id.btnFloatDefaultCast)
+        autoLootToggleBtn = view.findViewById(R.id.btnFloatAutoLootToggle)
+        autoLootTargetBtn = view.findViewById(R.id.btnFloatAutoLootTarget)
 
         seekTargetSize = view.findViewById(R.id.seekFloatTargetSize)
         tvTargetSizeValue = view.findViewById(R.id.tvFloatTargetSizeValue)
@@ -342,7 +405,13 @@ class ControlBubbleOverlay(
         mainStartBtn?.setOnClickListener { onStartStopClick() }
         addTargetBtn?.setOnClickListener { onAddTargetClick() }
         addAllBtn?.setOnClickListener { onAddAllTargetsClick() }
-        clearAllBtn?.setOnClickListener { onClearTargetsClick() }
+        clearAllBtn?.setOnClickListener {
+            if (RotationRepository.state.value.lockSkillOn) {
+                Toast.makeText(context, R.string.toast_targets_locked, Toast.LENGTH_SHORT).show()
+            } else {
+                onClearTargetsClick()
+            }
+        }
         lockSkillBtn?.setOnClickListener { RotationRepository.toggleLockSkill() }
         closeBtn?.setOnClickListener { onCloseAppClick() }
 
@@ -362,6 +431,8 @@ class ControlBubbleOverlay(
         }
 
         saveSettingsBtn?.setOnClickListener {
+            val (screenW, screenH) = screenSize()
+            RotationRepository.updateBubblePosition(layoutParams.x, layoutParams.y, screenW > screenH)
             val saved = RotationRepository.saveAllSettings()
             if (saved) {
                 saveSettingsBtn?.text = context.getString(R.string.settings_saved)
@@ -416,6 +487,24 @@ class ControlBubbleOverlay(
 
         defaultCastBtn?.setOnClickListener {
             RotationRepository.toggleDefaultCast()
+        }
+
+        autoLootToggleBtn?.setOnClickListener {
+            RotationRepository.toggleAutoLoot()
+            val st = RotationRepository.state.value
+            if (st.autoLootOn && !st.autoLootTarget.exists) {
+                Toast.makeText(context, R.string.toast_place_autoloot, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        autoLootTargetBtn?.setOnClickListener {
+            val st = RotationRepository.state.value
+            if (st.isRunning) return@setOnClickListener
+            if (st.autoLootTarget.exists && st.lockSkillOn) {
+                Toast.makeText(context, R.string.toast_targets_locked, Toast.LENGTH_SHORT).show()
+            } else {
+                onToggleAutoLootTargetClick()
+            }
         }
 
         seekCastSpeed?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -519,7 +608,14 @@ class ControlBubbleOverlay(
                 }
 
                 MotionEvent.ACTION_UP -> {
-                    if (!isDragging) {
+                    if (isDragging) {
+                        val (screenW, screenH) = screenSize()
+                        RotationRepository.updateBubblePosition(
+                            layoutParams.x,
+                            layoutParams.y,
+                            screenW > screenH
+                        )
+                    } else {
                         onTap?.invoke()
                     }
                     true

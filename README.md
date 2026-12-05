@@ -2,9 +2,17 @@
 
 Floating-app Android port of the Windows AutoHotkey **AutoSkillex** skill-rotation tool. Launching the app opens a draggable, collapsible floating control panel over any screen, spawns draggable floating circular targets (`1–9, 0`), and injects `80 ms` touch gestures using `AccessibilityService.dispatchGesture()`.
 
+## How to Build & Install on Your Phone (No Android Studio Needed)
+
+1. Create a **new** repository on **GitHub** (public or private).
+2. Extract **`AutoSkillex-Android.zip`**, open the extracted folder, and make sure hidden files are visible so the **`.github`** folder is included (Windows: View → Show → Hidden items; Mac: `Cmd + Shift + .`).
+3. Upload **all files and folders** inside that folder into the GitHub repository root (`.github/`, `app/`, `build.gradle.kts`, `gradle.properties`, `settings.gradle.kts`).
+4. On GitHub, open the **Actions** tab and wait ~1–2 minutes for **Build AutoSkillex Android APK** to finish with a green check mark.
+5. Click the finished workflow run, scroll down to **Artifacts**, download **`AutoSkillex-APK`**, extract **`AutoSkillex.apk`**, and tap it on your Android phone to install.
+
 ## Permission Setup Steps
 
-1. **Install & Launch**: Open the Android project in Android Studio (`android/`), build and install on a device running Android 7.0+ (`minSdk 24`).
+1. **Install & Launch**: Install **`AutoSkillex.apk`** on Android 7.0+ (`minSdk 24`) and open it.
 2. **Display Over Other Apps (`SYSTEM_ALERT_WINDOW`)**:
    - On first launch, `OnboardingActivity` opens automatically.
    - Tap **Grant** under *1. Display Over Other Apps*, enable **Allow display over other apps** for **AutoSkillex**, and navigate back.

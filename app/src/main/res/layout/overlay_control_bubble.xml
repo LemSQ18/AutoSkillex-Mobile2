@@ -36,7 +36,8 @@
                 android:background="@drawable/bg_btn_primary_green"
                 android:gravity="center"
                 android:minWidth="46dp"
-                android:paddingHorizontal="8dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
                 android:text="@string/start"
                 android:textColor="@color/text_on_mint"
                 android:textSize="11sp"
@@ -115,7 +116,8 @@
                         android:layout_height="20dp"
                         android:background="@drawable/bg_btn_surface"
                         android:gravity="center"
-                        android:paddingHorizontal="7dp"
+                        android:paddingStart="7dp"
+                        android:paddingEnd="7dp"
                         android:text="@string/lock_skill"
                         android:textColor="@color/text_muted"
                         android:textSize="10sp"
@@ -492,12 +494,12 @@
 
                     <ImageButton
                         android:id="@+id/btnFloatClearTargets"
-                        android:layout_width="28dp"
+                        android:layout_width="30dp"
                         android:layout_height="25dp"
                         android:layout_marginStart="4dp"
                         android:background="@drawable/bg_btn_surface"
                         android:contentDescription="@string/clear_all_targets"
-                        android:padding="5dp"
+                        android:padding="4dp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_trash" />
                 </LinearLayout>
@@ -530,9 +532,11 @@
                         android:id="@+id/seekFloatCastSpeed"
                         android:layout_width="0dp"
                         android:layout_height="20dp"
-                        android:layout_marginHorizontal="4dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
-                        android:paddingVertical="0dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
                         android:progressTint="@color/accent_blue"
                         android:thumbTint="@color/accent_blue" />
 
@@ -558,6 +562,37 @@
                     android:textColor="@color/text_muted"
                     android:textSize="11sp"
                     android:textStyle="bold" />
+
+                <!-- AutoLoot Row: [ AutoLoot ] + [ Bullseye Target Icon ] -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/btnFloatAutoLootToggle"
+                        android:layout_width="0dp"
+                        android:layout_height="24dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_btn_surface"
+                        android:gravity="center"
+                        android:text="@string/auto_loot"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <ImageButton
+                        android:id="@+id/btnFloatAutoLootTarget"
+                        android:layout_width="28dp"
+                        android:layout_height="24dp"
+                        android:layout_marginStart="4dp"
+                        android:background="@drawable/bg_btn_surface"
+                        android:contentDescription="@string/auto_loot_target"
+                        android:padding="4dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_bullseye" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Primary Start / Stop Button -->
@@ -629,7 +664,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="22dp"
                     android:layout_marginTop="4dp"
-                    android:paddingVertical="0dp"
+                    android:paddingTop="0dp"
+                    android:paddingBottom="0dp"
                     android:progressTint="@color/accent_blue"
                     android:thumbTint="@color/accent_blue" />
 

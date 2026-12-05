@@ -65,6 +65,7 @@ class RotationForegroundService : Service() {
             onAddTargetClick = { addNextTarget() },
             onAddAllTargetsClick = { addAllTargets() },
             onClearTargetsClick = { clearAllTargets() },
+            onToggleAutoLootTargetClick = { toggleAutoLootTarget() },
             onCloseAppClick = {
                 stopRotation()
                 stopSelf()
@@ -94,7 +95,11 @@ class RotationForegroundService : Service() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         targetOverlayManager.onConfigurationChanged()
-        floatingAppOverlay.clampToScreen()
+        val state = RotationRepository.state.value
+        if (canDrawOverlays()) {
+            targetOverlayManager.sync(state)
+        }
+        floatingAppOverlay.onConfigurationChanged(state)
     }
 
     override fun onDestroy() {
@@ -144,6 +149,13 @@ class RotationForegroundService : Service() {
         RotationRepository.generateAllTargets(w, h, targetOverlayManager.targetRadiusPx)
     }
 
+    private fun toggleAutoLootTarget() {
+        if (!canDrawOverlays()) return
+        if (RotationRepository.state.value.isRunning) return
+        val (w, h) = targetOverlayManager.screenSize()
+        RotationRepository.toggleAutoLootTarget(w, h, targetOverlayManager.targetRadiusPx)
+    }
+
     private fun clearAllTargets() {
         if (RotationRepository.state.value.isRunning) return
         RotationRepository.clearAllTargets()
@@ -190,16 +202,17 @@ class RotationForegroundService : Service() {
     private fun stopRotation() {
         rotationJob?.cancel()
         rotationJob = null
+        RotationRepository.setActiveAutoLootCasting(false)
         RotationRepository.setActiveCastingSlot(null)
         RotationRepository.setRunning(false)
     }
 
     /**
-     * Exact port of the AHK AutoSkillLoop:
+     * Skill rotation loop:
      * - Rebuilds enabled slots (1..9,0 order, including AutoHeal slot when AutoHeal is ON) every tick.
      * - Highlights active target with yellow glow while dispatching 80ms tap via AccessibilityService.
-     * - When AutoHeal slot triggers, enforces AUTO_HEAL_MIN_HOLD_MS (4000ms) minimum interval before next slot.
-     * - Re-arms Delay timer AFTER the tap completes, anchored with SystemClock.uptimeMillis() to avoid drift.
+     * - Re-arms Delay timer AFTER the tap completes, anchored with SystemClock.uptimeMillis().
+     * - When AutoLoot is ON and placed, runs a 10-tap AutoLoot batch at 500ms speed after each executed skill.
      */
     private suspend fun runRotationLoop() {
         while (currentCoroutineContext().isActive && RotationRepository.state.value.isRunning) {
@@ -228,9 +241,11 @@ class RotationForegroundService : Service() {
             val isAutoHealTick = snapshot.autoHealOn && currentTarget.slotId == snapshot.autoHealSlotId
             RotationRepository.setActiveCastingSlot(currentTarget.slotId)
 
+            val (screenW, screenH) = targetOverlayManager.screenSize()
+            val isLandscape = screenW > screenH
             val (tapX, tapY) = withContext(Dispatchers.Main) {
                 targetOverlayManager.getTargetScreenCenter(currentTarget.slotId)
-                    ?: (currentTarget.centerX to currentTarget.centerY)
+                    ?: (currentTarget.centerXFor(isLandscape) to currentTarget.centerYFor(isLandscape))
             }
 
             // Hold for HOLD_MS (80ms) and await GestureResultCallback before advancing & re-arming Delay.
@@ -244,7 +259,47 @@ class RotationForegroundService : Service() {
 
             val pressFinishedUptime = SystemClock.uptimeMillis()
             waitLiveDelayFrom(pressFinishedUptime, isAutoHealWait = isAutoHealTick)
+
+            val postDelayState = RotationRepository.state.value
+            if (postDelayState.isRunning && postDelayState.autoLootOn && postDelayState.autoLootTarget.exists) {
+                runAutoLootBatch(accessibility)
+            }
         }
+    }
+
+    /**
+     * Fires 10 taps on the placed AutoLoot bullseye target at a fixed 500ms (0.5s) cadence
+     * after each executed skill while AutoLoot is turned ON.
+     */
+    private suspend fun runAutoLootBatch(accessibility: AutoSkillexAccessibilityService) {
+        val postTapWaitMs =
+            (SkillSlotConstants.AUTO_LOOT_INTERVAL_MS - SkillSlotConstants.HOLD_MS).coerceAtLeast(1L)
+
+        for (tap in 1..SkillSlotConstants.AUTO_LOOT_BATCH_TAPS) {
+            if (!currentCoroutineContext().isActive) break
+            val st = RotationRepository.state.value
+            if (!st.isRunning || !st.autoLootOn || !st.autoLootTarget.exists) break
+
+            val (screenW, screenH) = targetOverlayManager.screenSize()
+            val isLandscape = screenW > screenH
+            val (tapX, tapY) = withContext(Dispatchers.Main) {
+                targetOverlayManager.getAutoLootScreenCenter()
+                    ?: (st.autoLootTarget.centerXFor(isLandscape) to st.autoLootTarget.centerYFor(isLandscape))
+            }
+
+            RotationRepository.setActiveAutoLootCasting(true)
+            withTimeoutOrNull(SkillSlotConstants.HOLD_MS + 1500L) {
+                accessibility.tapAt(tapX, tapY, SkillSlotConstants.HOLD_MS)
+            }
+            RotationRepository.setActiveAutoLootCasting(false)
+
+            val afterTap = RotationRepository.state.value
+            if (!currentCoroutineContext().isActive || !afterTap.isRunning || !afterTap.autoLootOn) {
+                break
+            }
+            delay(postTapWaitMs)
+        }
+        RotationRepository.setActiveAutoLootCasting(false)
     }
 
     /**

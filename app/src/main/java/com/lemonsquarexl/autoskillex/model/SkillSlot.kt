@@ -7,6 +7,10 @@ object SkillSlotConstants {
     /** Minimum delay in ms before the next slot fires after AutoHeal triggers (matches AHK AutoHealMinHoldMs). */
     const val AUTO_HEAL_MIN_HOLD_MS: Long = 4000L
 
+    /** AutoLoot batch size & fixed 0.5s (500ms) cadence fired after each executed skill. */
+    const val AUTO_LOOT_BATCH_TAPS: Int = 10
+    const val AUTO_LOOT_INTERVAL_MS: Long = 500L
+
     /** Default designated AutoHeal slot (matches AHK AutoHealKey := "7"). */
     const val DEFAULT_AUTO_HEAL_SLOT_ID: Int = 7
 
@@ -34,9 +38,63 @@ data class SkillSlot(
     val slotId: Int,
     val exists: Boolean = false,
     val enabled: Boolean = false,
-    val centerX: Float = 0f,
-    val centerY: Float = 0f
+    val portraitX: Float = 0f,
+    val portraitY: Float = 0f,
+    val landscapeX: Float = 0f,
+    val landscapeY: Float = 0f
 ) {
     val label: String
         get() = slotId.toString()
+
+    fun centerXFor(isLandscape: Boolean): Float = if (isLandscape) landscapeX else portraitX
+
+    fun centerYFor(isLandscape: Boolean): Float = if (isLandscape) landscapeY else portraitY
+
+    fun withPosition(x: Float, y: Float, isLandscape: Boolean): SkillSlot {
+        return if (isLandscape) {
+            copy(
+                landscapeX = x,
+                landscapeY = y,
+                portraitX = if (portraitX == 0f && portraitY == 0f) x else portraitX,
+                portraitY = if (portraitX == 0f && portraitY == 0f) y else portraitY
+            )
+        } else {
+            copy(
+                portraitX = x,
+                portraitY = y,
+                landscapeX = if (landscapeX == 0f && landscapeY == 0f) x else landscapeX,
+                landscapeY = if (landscapeX == 0f && landscapeY == 0f) y else landscapeY
+            )
+        }
+    }
+}
+
+data class AutoLootTarget(
+    val exists: Boolean = false,
+    val portraitX: Float = 0f,
+    val portraitY: Float = 0f,
+    val landscapeX: Float = 0f,
+    val landscapeY: Float = 0f
+) {
+    fun centerXFor(isLandscape: Boolean): Float = if (isLandscape) landscapeX else portraitX
+
+    fun centerYFor(isLandscape: Boolean): Float = if (isLandscape) landscapeY else portraitY
+
+    fun withPosition(x: Float, y: Float, isLandscape: Boolean): AutoLootTarget {
+        return if (isLandscape) {
+            copy(
+                landscapeX = x,
+                landscapeY = y,
+                portraitX = if (portraitX == 0f && portraitY == 0f) x else portraitX,
+                portraitY = if (portraitX == 0f && portraitY == 0f) y else portraitY
+            )
+        } else {
+            copy(
+                portraitX = x,
+                portraitY = y,
+                landscapeX = if (landscapeX == 0f && landscapeY == 0f) x else landscapeX,
+                landscapeY = if (landscapeX == 0f && landscapeY == 0f) y else landscapeY
+            )
+        }
+    }
 }

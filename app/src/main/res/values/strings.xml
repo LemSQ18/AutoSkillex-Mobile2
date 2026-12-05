@@ -18,6 +18,8 @@
 
     <string name="cast_speed">Cast Speed</string>
     <string name="default_cast">Default Cast</string>
+    <string name="auto_loot">AutoLoot</string>
+    <string name="auto_loot_target">Place AutoLoot target</string>
     <string name="delay_ms_format">%1$d ms</string>
 
     <string name="add_target_count">Add Target (%1$d/10)</string>
@@ -54,4 +56,6 @@
     <string name="notif_stopped">Floating app ready — tap notification to show panel</string>
     <string name="toast_enable_accessibility">Enable AutoSkillex Accessibility Service first to tap on screen.</string>
     <string name="toast_no_active_targets">No active targets yet — tap a target circle or 1–0 chip to enable it.</string>
+    <string name="toast_targets_locked">Skill targets are locked — tap Lock Skill to unlock before deleting.</string>
+    <string name="toast_place_autoloot">Tap the bullseye icon to place the AutoLoot target on screen.</string>
 </resources>
