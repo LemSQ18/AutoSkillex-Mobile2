@@ -4,6 +4,16 @@ object SkillSlotConstants {
     /** Fixed touch-down hold duration in milliseconds (matches AHK Sleep, 80). */
     const val HOLD_MS: Long = 80L
 
+    /** Pause between the 1st and 2nd tap when double-tapping a skill slot (1-0). */
+    const val SKILL_DOUBLE_TAP_GAP_MS: Long = 60L
+
+    /** Extra slowdown (>= 20%) applied to transitions between skills and AutoLoot. */
+    const val AUTO_LOOT_SKILL_EXTRA_RATIO: Double = 0.20
+    const val MIN_AUTO_LOOT_SKILL_EXTRA_MS: Long = 70L
+
+    fun autoLootSkillExtraIntervalMs(baseMs: Int): Long =
+        maxOf((baseMs * AUTO_LOOT_SKILL_EXTRA_RATIO).toLong(), MIN_AUTO_LOOT_SKILL_EXTRA_MS)
+
     /** Minimum delay in ms before the next slot fires after AutoHeal triggers (matches AHK AutoHealMinHoldMs). */
     const val AUTO_HEAL_MIN_HOLD_MS: Long = 4000L
 

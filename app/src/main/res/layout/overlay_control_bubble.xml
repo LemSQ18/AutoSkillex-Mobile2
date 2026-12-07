@@ -3,16 +3,16 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content">
 
-    <!-- Compact Floating App Panel (~214dp x ~278dp) sized to fit landscape phone screens -->
+    <!-- Compact Floating App Panel sized to fit landscape phone screens -->
     <LinearLayout
         android:id="@+id/floatingAppPanel"
-        android:layout_width="214dp"
+        android:layout_width="218dp"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_panel"
         android:orientation="vertical"
         android:padding="7dp">
 
-        <!-- Draggable Header: AutoSkillex | Start/Stop | Collapse ^ / Expand v | Close x -->
+        <!-- Draggable Header: AutoSkillex + Start/Stop | <space> | Collapse ^ / Expand v <gap> Close x -->
         <LinearLayout
             android:id="@+id/floatingHeader"
             android:layout_width="match_parent"
@@ -21,9 +21,8 @@
             android:orientation="horizontal">
 
             <TextView
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:text="@string/app_name"
                 android:textColor="@color/white"
                 android:textSize="13sp"
@@ -33,9 +32,10 @@
                 android:id="@+id/btnFloatHeaderStart"
                 android:layout_width="wrap_content"
                 android:layout_height="24dp"
+                android:layout_marginStart="6dp"
                 android:background="@drawable/bg_btn_primary_green"
                 android:gravity="center"
-                android:minWidth="46dp"
+                android:minWidth="44dp"
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
                 android:text="@string/start"
@@ -43,18 +43,23 @@
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
             <ImageButton
                 android:id="@+id/btnFloatCollapse"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:layout_marginStart="4dp"
+                android:layout_marginEnd="12dp"
                 android:background="@android:color/transparent"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/ic_chevron_up" />
 
             <TextView
                 android:id="@+id/btnFloatClose"
-                android:layout_width="20dp"
+                android:layout_width="22dp"
                 android:layout_height="24dp"
                 android:gravity="center"
                 android:text="&#10005;"

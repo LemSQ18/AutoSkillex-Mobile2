@@ -290,9 +290,17 @@ class RotationForegroundService : Service() {
                     ?: (currentTarget.centerXFor(isLandscape) to currentTarget.centerYFor(isLandscape))
             }
 
-            // Hold for HOLD_MS (80ms) and await GestureResultCallback before advancing & re-arming Delay.
+            // Double-tap skill slot (HOLD_MS tap 1 -> SKILL_DOUBLE_TAP_GAP_MS -> HOLD_MS tap 2) to ensure registration.
             withTimeoutOrNull(SkillSlotConstants.HOLD_MS + 1500L) {
                 accessibility.tapAt(tapX, tapY, SkillSlotConstants.HOLD_MS)
+            }
+            if (currentCoroutineContext().isActive && RotationRepository.state.value.isRunning) {
+                delay(SkillSlotConstants.SKILL_DOUBLE_TAP_GAP_MS)
+                if (currentCoroutineContext().isActive && RotationRepository.state.value.isRunning) {
+                    withTimeoutOrNull(SkillSlotConstants.HOLD_MS + 1500L) {
+                        accessibility.tapAt(tapX, tapY, SkillSlotConstants.HOLD_MS)
+                    }
+                }
             }
 
             RotationRepository.setActiveCastingSlot(null)
@@ -307,7 +315,20 @@ class RotationForegroundService : Service() {
                 skillsSinceAutoLoot++
                 if (skillsSinceAutoLoot >= postDelayState.autoLootEverySkills) {
                     skillsSinceAutoLoot = 0
-                    runAutoLootBatch(accessibility)
+                    val preLootExtraMs = SkillSlotConstants.autoLootSkillExtraIntervalMs(postDelayState.activeDelayMs)
+                    delay(preLootExtraMs)
+                    val preLootState = RotationRepository.state.value
+                    if (currentCoroutineContext().isActive && preLootState.isRunning && preLootState.autoLootOn && preLootState.autoLootTarget.exists) {
+                        runAutoLootBatch(accessibility)
+                        val postLootState = RotationRepository.state.value
+                        if (currentCoroutineContext().isActive && postLootState.isRunning) {
+                            val postLootExtraMs = maxOf(
+                                SkillSlotConstants.autoLootSkillExtraIntervalMs(postLootState.activeDelayMs),
+                                SkillSlotConstants.autoLootSkillExtraIntervalMs(postLootState.autoLootIntervalMs)
+                            )
+                            delay(postLootExtraMs)
+                        }
+                    }
                 }
             } else {
                 skillsSinceAutoLoot = 0
