@@ -18,8 +18,8 @@ data class RotationUiState(
     val activeAutoLootCasting: Boolean = false,
     val activeDelayMs: Int = SkillSlotConstants.DEFAULT_DELAY_MS,
     val customDelayMs: Int = SkillSlotConstants.DEFAULT_DELAY_MS,
-    val autoHealOn: Boolean = false,
-    val autoHealSlotId: Int = SkillSlotConstants.DEFAULT_AUTO_HEAL_SLOT_ID,
+    val autoHealSlotId: Int? = null,
+    val buffSlotIds: Set<Int> = emptySet(),
     val autoLootOn: Boolean = false,
     val autoLootTarget: AutoLootTarget = AutoLootTarget(),
     val autoLootIntervalMs: Int = SkillSlotConstants.DEFAULT_AUTO_LOOT_SPEED_MS,
@@ -32,6 +32,9 @@ data class RotationUiState(
     val bubblePortraitPos: Pair<Int, Int>? = null,
     val bubbleLandscapePos: Pair<Int, Int>? = null
 ) {
+    val autoHealOn: Boolean
+        get() = autoHealSlotId != null
+
     val isDefaultCast: Boolean
         get() = activeDelayMs == SkillSlotConstants.DEFAULT_CAST_DELAY_MS
 
@@ -43,8 +46,8 @@ data class RotationUiState(
 
     fun isSlotInRotation(slot: SkillSlot): Boolean {
         if (!slot.exists) return false
-        return if (slot.slotId == autoHealSlotId) {
-            autoHealOn
+        return if (autoHealSlotId != null && slot.slotId == autoHealSlotId) {
+            true
         } else {
             slot.enabled
         }
@@ -71,8 +74,8 @@ object RotationRepository {
 
         val savedDelay = prefs.loadActiveDelayMs()
         val savedCustom = prefs.loadCustomDelayMs()
-        val savedAutoHealOn = prefs.loadAutoHealOn()
         val savedAutoHealSlot = prefs.loadAutoHealSlotId()
+        val savedBuffSlotIds = prefs.loadBuffSlotIds(savedAutoHealSlot)
         val savedAutoLootOn = prefs.loadAutoLootOn()
         val savedAutoLootTarget = prefs.loadAutoLootTarget()
         val savedAutoLootIntervalMs = prefs.loadAutoLootIntervalMs()
@@ -80,7 +83,7 @@ object RotationRepository {
         val savedAutoLootEverySkills = prefs.loadAutoLootEverySkills()
         val savedTargetSizeDp = prefs.loadTargetSizeDp()
         val savedSlots = prefs.loadSlots().map { slot ->
-            if (slot.slotId == savedAutoHealSlot) slot.copy(enabled = false) else slot
+            if (savedAutoHealSlot != null && slot.slotId == savedAutoHealSlot) slot.copy(enabled = false) else slot
         }
         val savedBubble = prefs.loadShowControlBubble()
         val savedLockSkill = prefs.loadLockSkillOn()
@@ -94,8 +97,8 @@ object RotationRepository {
             activeAutoLootCasting = false,
             activeDelayMs = savedDelay,
             customDelayMs = savedCustom,
-            autoHealOn = savedAutoHealOn,
             autoHealSlotId = savedAutoHealSlot,
+            buffSlotIds = savedBuffSlotIds,
             autoLootOn = savedAutoLootOn,
             autoLootTarget = savedAutoLootTarget,
             autoLootIntervalMs = savedAutoLootIntervalMs,
@@ -222,9 +225,9 @@ object RotationRepository {
 
     fun toggleSlotEnabled(slotId: Int, allowAutoHealToggle: Boolean = false) {
         val current = _state.value
-        if (slotId == current.autoHealSlotId) {
+        if (current.autoHealSlotId != null && slotId == current.autoHealSlotId) {
             if (allowAutoHealToggle) {
-                toggleAutoHeal()
+                clearAutoHealSlot()
             }
             return
         }
@@ -235,31 +238,53 @@ object RotationRepository {
         prefs.saveSlots(updated)
     }
 
-    fun toggleAutoHeal() {
-        val nextOn = !_state.value.autoHealOn
-        _state.update { it.copy(autoHealOn = nextOn) }
-        prefs.saveAutoHealOn(nextOn)
-        if (_state.value.isRunning) {
+    fun clearAutoHealSlot() {
+        val current = _state.value
+        if (current.autoHealSlotId == null) return
+        _state.update { it.copy(autoHealSlotId = null) }
+        prefs.saveAutoHealSlotId(null)
+        if (current.isRunning) {
             timerWakeSignal.tryEmit(Unit)
         }
     }
 
-    fun setAutoHealSlotId(slotId: Int) {
+    fun toggleBuffSlot(slotId: Int) {
         if (slotId !in SkillSlotConstants.SLOT_ORDER) return
         val current = _state.value
-        if (current.autoHealSlotId == slotId) return
+        if (slotId == current.autoHealSlotId) return
+        val nextBuffs = if (slotId in current.buffSlotIds) {
+            current.buffSlotIds - slotId
+        } else {
+            current.buffSlotIds + slotId
+        }
+        _state.update { it.copy(buffSlotIds = nextBuffs) }
+        prefs.saveBuffSlotIds(nextBuffs)
+    }
+
+    fun toggleAutoHealSlot(slotId: Int) {
+        if (slotId !in SkillSlotConstants.SLOT_ORDER) return
+        val current = _state.value
+        if (current.autoHealSlotId == slotId) {
+            clearAutoHealSlot()
+            return
+        }
 
         val updatedSlots = current.slots.map { slot ->
             if (slot.slotId == slotId) slot.copy(enabled = false) else slot
         }
+        val updatedBuffs = current.buffSlotIds - slotId
         _state.update {
             it.copy(
                 autoHealSlotId = slotId,
-                slots = updatedSlots
+                slots = updatedSlots,
+                buffSlotIds = updatedBuffs
             )
         }
         prefs.saveAutoHealSlotId(slotId)
         prefs.saveSlots(updatedSlots)
+        if (updatedBuffs != current.buffSlotIds) {
+            prefs.saveBuffSlotIds(updatedBuffs)
+        }
         if (current.isRunning) {
             timerWakeSignal.tryEmit(Unit)
         }

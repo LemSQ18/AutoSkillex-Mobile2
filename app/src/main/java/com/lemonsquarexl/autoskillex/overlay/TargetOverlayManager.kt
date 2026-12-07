@@ -144,9 +144,11 @@ class TargetOverlayManager(
         )
 
         val inRotation = state.isSlotInRotation(slot)
+        val isBuff = slot.slotId in state.buffSlotIds && slot.slotId != state.autoHealSlotId
         val isCasting = state.isRunning && state.activeCastingSlotId == slot.slotId
         val bgRes = when {
             isCasting -> R.drawable.bg_target_casting
+            inRotation && isBuff -> R.drawable.bg_target_buff
             inRotation -> R.drawable.bg_target_enabled
             else -> R.drawable.bg_target_disabled
         }

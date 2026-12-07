@@ -43,6 +43,7 @@ class ControlBubbleOverlay(
     private var isCollapsed = false
     private var isSettingsOpen = false
     private var isHealPickerOpen = false
+    private var isBuffPickerOpen = false
     private var suppressSeekBarCallback = false
     private var suppressTargetSizeCallback = false
     private var suppressAutoLootSpeedCallback = false
@@ -63,9 +64,10 @@ class ControlBubbleOverlay(
     private var lockSkillBtn: TextView? = null
     private var collapseBtn: ImageButton? = null
     private var closeBtn: TextView? = null
-    private var autoHealKeyBtn: TextView? = null
+    private var buffsBtn: TextView? = null
     private var autoHealToggleBtn: TextView? = null
     private var healPickerPanel: View? = null
+    private var buffPickerPanel: View? = null
     private var seekCastSpeed: SeekBar? = null
     private var tvCastSpeedValue: TextView? = null
     private var tvCastSpeedTag: TextView? = null
@@ -92,6 +94,7 @@ class ControlBubbleOverlay(
 
     private val slotChips = mutableMapOf<Int, TextView>()
     private val healPickChips = mutableMapOf<Int, TextView>()
+    private val buffPickChips = mutableMapOf<Int, TextView>()
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
     @SuppressLint("InflateParams")
@@ -166,6 +169,7 @@ class ControlBubbleOverlay(
         mainFace?.visibility = if (!isCollapsed && !isSettingsOpen) View.VISIBLE else View.GONE
         settingsFace?.visibility = if (!isCollapsed && isSettingsOpen) View.VISIBLE else View.GONE
         healPickerPanel?.visibility = if (!isCollapsed && !isSettingsOpen && isHealPickerOpen) View.VISIBLE else View.GONE
+        buffPickerPanel?.visibility = if (!isCollapsed && !isSettingsOpen && isBuffPickerOpen) View.VISIBLE else View.GONE
         collapseBtn?.rotation = if (isCollapsed) 180f else 0f
 
         settingsBtn?.setTextColor(
@@ -180,23 +184,23 @@ class ControlBubbleOverlay(
             renderSlotChip(slot, state)
         }
 
-        // AutoHeal row + inline picker highlight
-        autoHealKeyBtn?.text = context.getString(R.string.auto_heal_key_format, state.autoHealSlotId)
+        // AutoHeal & Buffs row + inline picker highlight
+        val hasAutoHeal = state.autoHealSlotId != null
         val isAutoHealCasting = state.isRunning &&
-            state.autoHealOn &&
+            hasAutoHeal &&
             state.activeCastingSlotId == state.autoHealSlotId
         autoHealToggleBtn?.apply {
             setBackgroundResource(
                 when {
                     isAutoHealCasting -> R.drawable.bg_chip_casting
-                    state.autoHealOn -> R.drawable.bg_btn_blue
+                    hasAutoHeal -> R.drawable.bg_btn_blue
                     else -> R.drawable.bg_btn_surface
                 }
             )
             setTextColor(
                 ContextCompat.getColor(
                     context,
-                    if (state.autoHealOn || isAutoHealCasting) R.color.white else R.color.text_muted
+                    if (hasAutoHeal || isAutoHealCasting) R.color.white else R.color.text_muted
                 )
             )
         }
@@ -204,6 +208,31 @@ class ControlBubbleOverlay(
             val selected = slotId == state.autoHealSlotId
             chip.setBackgroundResource(
                 if (selected) R.drawable.bg_chip_enabled else R.drawable.bg_chip_disabled
+            )
+        }
+        val hasBuffs = state.buffSlotIds.any { it != state.autoHealSlotId }
+        buffsBtn?.apply {
+            setBackgroundResource(
+                if (hasBuffs) R.drawable.bg_btn_purple else R.drawable.bg_btn_surface
+            )
+            setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    if (hasBuffs) R.color.white else R.color.text_muted
+                )
+            )
+        }
+        buffPickChips.forEach { (slotId, chip) ->
+            val isAutoHeal = slotId == state.autoHealSlotId
+            val isBuff = slotId in state.buffSlotIds && !isAutoHeal
+            chip.isEnabled = !isAutoHeal
+            chip.alpha = if (isAutoHeal) 0.35f else 1.0f
+            chip.setBackgroundResource(
+                when {
+                    isAutoHeal -> R.drawable.bg_chip_missing
+                    isBuff -> R.drawable.bg_chip_buff
+                    else -> R.drawable.bg_chip_disabled
+                }
             )
         }
 
@@ -401,6 +430,7 @@ class ControlBubbleOverlay(
     fun collapseOverlay() {
         isCollapsed = true
         isHealPickerOpen = false
+        isBuffPickerOpen = false
         isSettingsOpen = false
         if (rootView != null) {
             update(RotationRepository.state.value)
@@ -417,6 +447,7 @@ class ControlBubbleOverlay(
         params = null
         slotChips.clear()
         healPickChips.clear()
+        buffPickChips.clear()
     }
 
     private fun bindViews(view: View) {
@@ -433,9 +464,10 @@ class ControlBubbleOverlay(
         lockSkillBtn = view.findViewById(R.id.btnFloatLockSkill)
         collapseBtn = view.findViewById(R.id.btnFloatCollapse)
         closeBtn = view.findViewById(R.id.btnFloatClose)
-        autoHealKeyBtn = view.findViewById(R.id.btnFloatAutoHealKey)
+        buffsBtn = view.findViewById(R.id.btnFloatBuffs)
         autoHealToggleBtn = view.findViewById(R.id.btnFloatAutoHealToggle)
         healPickerPanel = view.findViewById(R.id.floatHealPickerPanel)
+        buffPickerPanel = view.findViewById(R.id.floatBuffPickerPanel)
         seekCastSpeed = view.findViewById(R.id.seekFloatCastSpeed)
         tvCastSpeedValue = view.findViewById(R.id.tvFloatCastSpeedValue)
         tvCastSpeedTag = view.findViewById(R.id.tvFloatCastSpeedTag)
@@ -508,6 +540,22 @@ class ControlBubbleOverlay(
         healIds.forEach { (slotId, id) ->
             healPickChips[slotId] = view.findViewById(id)
         }
+
+        val buffIds = mapOf(
+            1 to R.id.buffPick1,
+            2 to R.id.buffPick2,
+            3 to R.id.buffPick3,
+            4 to R.id.buffPick4,
+            5 to R.id.buffPick5,
+            6 to R.id.buffPick6,
+            7 to R.id.buffPick7,
+            8 to R.id.buffPick8,
+            9 to R.id.buffPick9,
+            0 to R.id.buffPick0
+        )
+        buffIds.forEach { (slotId, id) ->
+            buffPickChips[slotId] = view.findViewById(id)
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -529,6 +577,7 @@ class ControlBubbleOverlay(
         settingsBtn?.setOnClickListener {
             isSettingsOpen = !isSettingsOpen
             isHealPickerOpen = false
+            isBuffPickerOpen = false
             update(RotationRepository.state.value)
         }
 
@@ -590,20 +639,27 @@ class ControlBubbleOverlay(
             }
         }
 
-        autoHealKeyBtn?.setOnClickListener {
-            isHealPickerOpen = !isHealPickerOpen
-            healPickerPanel?.visibility = if (isHealPickerOpen) View.VISIBLE else View.GONE
+        buffsBtn?.setOnClickListener {
+            isBuffPickerOpen = !isBuffPickerOpen
+            if (isBuffPickerOpen) isHealPickerOpen = false
+            update(RotationRepository.state.value)
         }
 
         autoHealToggleBtn?.setOnClickListener {
-            RotationRepository.toggleAutoHeal()
+            isHealPickerOpen = !isHealPickerOpen
+            if (isHealPickerOpen) isBuffPickerOpen = false
+            update(RotationRepository.state.value)
         }
 
         healPickChips.forEach { (slotId, chip) ->
             chip.setOnClickListener {
-                RotationRepository.setAutoHealSlotId(slotId)
-                isHealPickerOpen = false
-                healPickerPanel?.visibility = View.GONE
+                RotationRepository.toggleAutoHealSlot(slotId)
+            }
+        }
+
+        buffPickChips.forEach { (slotId, chip) ->
+            chip.setOnClickListener {
+                RotationRepository.toggleBuffSlot(slotId)
             }
         }
 
@@ -696,12 +752,14 @@ class ControlBubbleOverlay(
     private fun renderSlotChip(slot: SkillSlot, state: RotationUiState) {
         val chip = slotChips[slot.slotId] ?: return
         val isAutoHealReserved = slot.slotId == state.autoHealSlotId
+        val isBuff = !isAutoHealReserved && slot.slotId in state.buffSlotIds
         val isCasting = state.isRunning && state.activeCastingSlotId == slot.slotId
 
         val bgRes = when {
             isCasting -> R.drawable.bg_chip_casting
             isAutoHealReserved -> R.drawable.bg_chip_missing
             !slot.exists -> R.drawable.bg_chip_missing
+            slot.enabled && isBuff -> R.drawable.bg_chip_buff
             slot.enabled -> R.drawable.bg_chip_enabled
             else -> R.drawable.bg_chip_disabled
         }

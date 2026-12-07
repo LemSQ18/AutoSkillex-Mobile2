@@ -15,6 +15,8 @@
 
     <color name="accent_blue">#3B6EF5</color>
     <color name="accent_blue_border">#60A5FA</color>
+    <color name="accent_purple">#7C3AED</color>
+    <color name="accent_purple_border">#C084FC</color>
     <color name="accent_green">#10D278</color>
     <color name="accent_green_border">#34E391</color>
     <color name="accent_red">#EF4444</color>

@@ -34,8 +34,8 @@ object SkillSlotConstants {
     const val STEP_AUTO_LOOT_EVERY_SKILLS: Int = 1
     const val DEFAULT_AUTO_LOOT_EVERY_SKILLS: Int = 1
 
-    /** Default designated AutoHeal slot (matches AHK AutoHealKey := "7"). */
-    const val DEFAULT_AUTO_HEAL_SLOT_ID: Int = 7
+    /** Sentinel when no AutoHeal slot is selected (AutoHeal button rests). */
+    const val NO_AUTO_HEAL_SLOT_ID: Int = -1
 
     /** Cast Speed slider bounds and defaults (matches AHK CastMin/CastMax/Delay/DefaultCastDelay). */
     const val MIN_DELAY_MS: Int = 50

@@ -281,6 +281,7 @@ class RotationForegroundService : Service() {
 
             val currentTarget = enabledTargets[rotationIndex - 1]
             val isAutoHealTick = snapshot.autoHealOn && currentTarget.slotId == snapshot.autoHealSlotId
+            val isBuffTick = !isAutoHealTick && currentTarget.slotId in snapshot.buffSlotIds
             RotationRepository.setActiveCastingSlot(currentTarget.slotId)
 
             val (screenW, screenH) = targetOverlayManager.screenSize()
@@ -311,7 +312,7 @@ class RotationForegroundService : Service() {
             waitLiveDelayFrom(pressFinishedUptime, isAutoHealWait = isAutoHealTick)
 
             val postDelayState = RotationRepository.state.value
-            if (postDelayState.isRunning && postDelayState.autoLootOn && postDelayState.autoLootTarget.exists) {
+            if (!isBuffTick && postDelayState.isRunning && postDelayState.autoLootOn && postDelayState.autoLootTarget.exists) {
                 skillsSinceAutoLoot++
                 if (skillsSinceAutoLoot >= postDelayState.autoLootEverySkills) {
                     skillsSinceAutoLoot = 0
@@ -330,7 +331,7 @@ class RotationForegroundService : Service() {
                         }
                     }
                 }
-            } else {
+            } else if (!postDelayState.isRunning || !postDelayState.autoLootOn || !postDelayState.autoLootTarget.exists) {
                 skillsSinceAutoLoot = 0
             }
         }

@@ -40,13 +40,38 @@ class RotationPreferences(context: Context) {
         prefs.edit().putBoolean(KEY_AUTO_HEAL_ON, enabled).apply()
     }
 
-    fun loadAutoHealSlotId(): Int {
-        val id = prefs.getInt(KEY_AUTO_HEAL_SLOT_ID, SkillSlotConstants.DEFAULT_AUTO_HEAL_SLOT_ID)
-        return if (id in SkillSlotConstants.SLOT_ORDER) id else SkillSlotConstants.DEFAULT_AUTO_HEAL_SLOT_ID
+    fun loadAutoHealSlotId(): Int? {
+        val wasEnabled = prefs.getBoolean(KEY_AUTO_HEAL_ON, false)
+        val id = prefs.getInt(KEY_AUTO_HEAL_SLOT_ID, SkillSlotConstants.NO_AUTO_HEAL_SLOT_ID)
+        return if (wasEnabled && id in SkillSlotConstants.SLOT_ORDER) id else null
     }
 
-    fun saveAutoHealSlotId(slotId: Int) {
-        prefs.edit().putInt(KEY_AUTO_HEAL_SLOT_ID, slotId).apply()
+    fun saveAutoHealSlotId(slotId: Int?) {
+        prefs.edit()
+            .putInt(KEY_AUTO_HEAL_SLOT_ID, slotId ?: SkillSlotConstants.NO_AUTO_HEAL_SLOT_ID)
+            .putBoolean(KEY_AUTO_HEAL_ON, slotId != null)
+            .apply()
+    }
+
+    fun loadBuffSlotIds(autoHealSlotId: Int?): Set<Int> {
+        val rawJson = prefs.getString(KEY_BUFF_SLOT_IDS_JSON, null) ?: return emptySet()
+        return try {
+            val array = JSONArray(rawJson)
+            val result = linkedSetOf<Int>()
+            for (i in 0 until array.length()) {
+                val id = array.optInt(i, -1)
+                if (id in SkillSlotConstants.SLOT_ORDER && id != autoHealSlotId) {
+                    result.add(id)
+                }
+            }
+            result
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+
+    fun saveBuffSlotIds(buffSlotIds: Set<Int>) {
+        prefs.edit().putString(KEY_BUFF_SLOT_IDS_JSON, encodeBuffIdsJson(buffSlotIds)).apply()
     }
 
     fun loadAutoLootOn(): Boolean {
@@ -196,16 +221,16 @@ class RotationPreferences(context: Context) {
             SkillSlotConstants.MIN_TARGET_SIZE_DP,
             SkillSlotConstants.MAX_TARGET_SIZE_DP
         )
-        val safeHealSlot = if (state.autoHealSlotId in SkillSlotConstants.SLOT_ORDER) {
-            state.autoHealSlotId
-        } else {
-            SkillSlotConstants.DEFAULT_AUTO_HEAL_SLOT_ID
-        }
+        val safeHealSlot = state.autoHealSlotId?.takeIf { it in SkillSlotConstants.SLOT_ORDER }
         val editor = prefs.edit()
             .putInt(KEY_ACTIVE_DELAY_MS, clampDelay(state.activeDelayMs))
             .putInt(KEY_CUSTOM_DELAY_MS, clampDelay(state.customDelayMs))
-            .putBoolean(KEY_AUTO_HEAL_ON, state.autoHealOn)
-            .putInt(KEY_AUTO_HEAL_SLOT_ID, safeHealSlot)
+            .putBoolean(KEY_AUTO_HEAL_ON, safeHealSlot != null)
+            .putInt(KEY_AUTO_HEAL_SLOT_ID, safeHealSlot ?: SkillSlotConstants.NO_AUTO_HEAL_SLOT_ID)
+            .putString(
+                KEY_BUFF_SLOT_IDS_JSON,
+                encodeBuffIdsJson(state.buffSlotIds.filter { it != safeHealSlot }.toSet())
+            )
             .putBoolean(KEY_AUTO_LOOT_ON, state.autoLootOn)
             .putString(KEY_AUTO_LOOT_TARGET_JSON, encodeAutoLootJson(state.autoLootTarget))
             .putInt(KEY_AUTO_LOOT_INTERVAL_MS, clampAutoLootSpeed(state.autoLootIntervalMs))
@@ -251,6 +276,16 @@ class RotationPreferences(context: Context) {
         return array.toString()
     }
 
+    private fun encodeBuffIdsJson(buffSlotIds: Set<Int>): String {
+        val array = JSONArray()
+        SkillSlotConstants.SLOT_ORDER.forEach { slotId ->
+            if (slotId in buffSlotIds) {
+                array.put(slotId)
+            }
+        }
+        return array.toString()
+    }
+
     private fun encodeAutoLootJson(target: AutoLootTarget): String {
         return JSONObject().apply {
             put("exists", target.exists)
@@ -288,6 +323,7 @@ class RotationPreferences(context: Context) {
         private const val KEY_CUSTOM_DELAY_MS = "custom_delay_ms"
         private const val KEY_AUTO_HEAL_ON = "auto_heal_on"
         private const val KEY_AUTO_HEAL_SLOT_ID = "auto_heal_slot_id"
+        private const val KEY_BUFF_SLOT_IDS_JSON = "buff_slot_ids_json"
         private const val KEY_AUTO_LOOT_ON = "auto_loot_on"
         private const val KEY_AUTO_LOOT_TARGET_JSON = "auto_loot_target_json"
         private const val KEY_AUTO_LOOT_INTERVAL_MS = "auto_loot_interval_ms"

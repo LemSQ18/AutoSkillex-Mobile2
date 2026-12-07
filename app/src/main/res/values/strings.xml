@@ -13,8 +13,9 @@
     <string name="skill_rotation">Skill Rotation</string>
     <string name="lock_skill">Lock Skill</string>
     <string name="auto_heal">AutoHeal</string>
-    <string name="auto_heal_key_format">%1$d  &#9998;</string>
-    <string name="auto_heal_pick_hint">Select AutoHeal slot:</string>
+    <string name="auto_heal_pick_hint">Select AutoHeal slot (4s cooldown):</string>
+    <string name="buffs">Buffs</string>
+    <string name="buffs_pick_hint">Select Buffs slots (AutoLoot skips):</string>
 
     <string name="cast_speed">Cast Speed</string>
     <string name="cast_speed_faster">Faster</string>
