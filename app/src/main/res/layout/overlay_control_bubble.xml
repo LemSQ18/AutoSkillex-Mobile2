@@ -12,7 +12,7 @@
         android:orientation="vertical"
         android:padding="7dp">
 
-        <!-- Draggable Header: AutoSkillex | Start/Stop | Settings | Collapse ^ | Close x -->
+        <!-- Draggable Header: AutoSkillex | Start/Stop | Collapse ^ / Expand v | Close x -->
         <LinearLayout
             android:id="@+id/floatingHeader"
             android:layout_width="match_parent"
@@ -43,20 +43,11 @@
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/btnFloatSettings"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginStart="2dp"
-                android:gravity="center"
-                android:text="&#9881;"
-                android:textColor="@color/text_muted"
-                android:textSize="13sp" />
-
             <ImageButton
                 android:id="@+id/btnFloatCollapse"
-                android:layout_width="22dp"
+                android:layout_width="24dp"
                 android:layout_height="24dp"
+                android:layout_marginStart="4dp"
                 android:background="@android:color/transparent"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/ic_chevron_up" />
@@ -74,6 +65,7 @@
 
         <!-- Hairline Header Divider -->
         <View
+            android:id="@+id/floatingHeaderDivider"
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginTop="5dp"
@@ -102,13 +94,27 @@
                     android:orientation="horizontal">
 
                     <TextView
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:text="@string/skill_rotation"
                         android:textColor="@color/white"
                         android:textSize="11sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnFloatSettings"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="4dp"
+                        android:gravity="center"
+                        android:text="&#9881;"
+                        android:textColor="@color/text_muted"
+                        android:textSize="13sp" />
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
 
                     <TextView
                         android:id="@+id/btnFloatLockSkill"
@@ -521,35 +527,43 @@
                     android:orientation="horizontal">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:text="@string/cast_speed"
                         android:textColor="@color/white"
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
-                    <SeekBar
-                        android:id="@+id/seekFloatCastSpeed"
-                        android:layout_width="0dp"
-                        android:layout_height="20dp"
-                        android:layout_marginStart="4dp"
-                        android:layout_marginEnd="4dp"
-                        android:layout_weight="1"
-                        android:paddingTop="0dp"
-                        android:paddingBottom="0dp"
-                        android:progressTint="@color/accent_blue"
-                        android:thumbTint="@color/accent_blue" />
-
                     <TextView
                         android:id="@+id/tvFloatCastSpeedValue"
-                        android:layout_width="46dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="end"
                         android:text="120 ms"
                         android:textColor="@color/white"
                         android:textSize="10sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvFloatCastSpeedTag"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:text="@string/cast_speed_faster"
+                        android:textColor="@color/status_green"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
+
+                <SeekBar
+                    android:id="@+id/seekFloatCastSpeed"
+                    android:layout_width="match_parent"
+                    android:layout_height="20dp"
+                    android:layout_marginTop="2dp"
+                    android:paddingTop="0dp"
+                    android:paddingBottom="0dp"
+                    android:progressTint="@color/accent_blue"
+                    android:thumbTint="@color/accent_blue" />
 
                 <TextView
                     android:id="@+id/btnFloatDefaultCast"
@@ -682,6 +696,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:maxLines="1"
                         android:text="@string/auto_loot_speed_label"
                         android:textColor="@color/text_muted"
                         android:textSize="10sp"
@@ -693,6 +708,16 @@
                         android:layout_height="wrap_content"
                         android:text="500 ms"
                         android:textColor="@color/white"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvFloatAutoLootSpeedTag"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:text="@string/cast_speed_faster"
+                        android:textColor="@color/status_green"
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -831,15 +856,4 @@
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
-
-    <!-- Minimized Floating Bubble: pure transparent-background autoskillexicon.png with no box behind it -->
-    <ImageView
-        android:id="@+id/bubbleCollapsedIcon"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:background="@android:color/transparent"
-        android:contentDescription="@string/app_name"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_app_book"
-        android:visibility="gone" />
 </FrameLayout>

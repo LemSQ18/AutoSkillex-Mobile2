@@ -10,7 +10,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Locale
 
-const val TRIAL_MINUTES: Long = 1440L
+const val TRIAL_MINUTES: Long = 10L
 
 object LicenseManager {
 

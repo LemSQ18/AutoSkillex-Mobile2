@@ -17,6 +17,8 @@
     <string name="auto_heal_pick_hint">Select AutoHeal slot:</string>
 
     <string name="cast_speed">Cast Speed</string>
+    <string name="cast_speed_faster">Faster</string>
+    <string name="cast_speed_slower">Slower</string>
     <string name="default_cast">Default Cast</string>
     <string name="auto_loot">AutoLoot</string>
     <string name="auto_loot_target">Place AutoLoot target</string>
@@ -31,7 +33,7 @@
     <string name="target_size_label">Target Size</string>
     <string name="target_size_dp_format">%1$d dp</string>
     <string name="target_size_hint">Resizes draggable target circles on screen.</string>
-    <string name="auto_loot_speed_label">AutoLoot Tap Speed</string>
+    <string name="auto_loot_speed_label">AutoLoot Speed</string>
     <string name="auto_loot_taps_label">AutoLoot Taps</string>
     <string name="auto_loot_taps_format">%1$d taps</string>
     <string name="auto_loot_every_label">AutoLoot Every</string>
@@ -63,7 +65,9 @@
     <string name="toast_enable_accessibility">Enable AutoSkillex Accessibility Service first to tap on screen.</string>
     <string name="toast_no_active_targets">No active targets yet — tap a target circle or 1–0 chip to enable it.</string>
     <string name="toast_targets_locked">Skill targets are locked — tap Lock Skill to unlock before deleting.</string>
-    <string name="toast_place_autoloot">Tap the bullseye icon to place the AutoLoot target on screen.</string>
+    <string name="toast_place_autoloot">Tap the upward arrow icon to place the AutoLoot target on screen.</string>
+    <string name="designed_by_prefix">Designed by&#160;</string>
+    <string name="designed_by_brand">LemonSquare</string>
 
     <string name="license_button">License</string>
     <string name="license_title">License &amp; Trial</string>

@@ -15,7 +15,6 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.ImageButton
-import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -52,9 +51,9 @@ class ControlBubbleOverlay(
     private var lastIsLandscape: Boolean? = null
 
     private var expandedPanel: View? = null
+    private var headerDivider: View? = null
     private var mainFace: View? = null
     private var settingsFace: View? = null
-    private var collapsedBubble: ImageView? = null
     private var headerStartBtn: TextView? = null
     private var mainStartBtn: TextView? = null
     private var settingsBtn: TextView? = null
@@ -69,6 +68,7 @@ class ControlBubbleOverlay(
     private var healPickerPanel: View? = null
     private var seekCastSpeed: SeekBar? = null
     private var tvCastSpeedValue: TextView? = null
+    private var tvCastSpeedTag: TextView? = null
     private var defaultCastBtn: TextView? = null
     private var autoLootToggleBtn: TextView? = null
     private var autoLootTargetBtn: ImageButton? = null
@@ -77,6 +77,7 @@ class ControlBubbleOverlay(
     private var tvTargetSizeValue: TextView? = null
     private var seekAutoLootSpeed: SeekBar? = null
     private var tvAutoLootSpeedValue: TextView? = null
+    private var tvAutoLootSpeedTag: TextView? = null
     private var seekAutoLootTaps: SeekBar? = null
     private var tvAutoLootTapsValue: TextView? = null
     private var seekAutoLootEvery: SeekBar? = null
@@ -160,11 +161,12 @@ class ControlBubbleOverlay(
             }
         }
 
-        expandedPanel?.visibility = if (isCollapsed) View.GONE else View.VISIBLE
-        collapsedBubble?.visibility = if (isCollapsed) View.VISIBLE else View.GONE
+        expandedPanel?.visibility = View.VISIBLE
+        headerDivider?.visibility = if (isCollapsed) View.GONE else View.VISIBLE
         mainFace?.visibility = if (!isCollapsed && !isSettingsOpen) View.VISIBLE else View.GONE
         settingsFace?.visibility = if (!isCollapsed && isSettingsOpen) View.VISIBLE else View.GONE
         healPickerPanel?.visibility = if (!isCollapsed && !isSettingsOpen && isHealPickerOpen) View.VISIBLE else View.GONE
+        collapseBtn?.rotation = if (isCollapsed) 180f else 0f
 
         settingsBtn?.setTextColor(
             ContextCompat.getColor(
@@ -238,6 +240,18 @@ class ControlBubbleOverlay(
 
         // Cast Speed slider + Default Cast toggle
         tvCastSpeedValue?.text = context.getString(R.string.delay_ms_format, state.activeDelayMs)
+        val isFasterCast = state.activeDelayMs <= SkillSlotConstants.FAST_CAST_THRESHOLD_MS
+        tvCastSpeedTag?.apply {
+            text = context.getString(
+                if (isFasterCast) R.string.cast_speed_faster else R.string.cast_speed_slower
+            )
+            setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    if (isFasterCast) R.color.status_green else R.color.status_amber
+                )
+            )
+        }
         seekCastSpeed?.let { bar ->
             val expectedProgress =
                 ((state.activeDelayMs - SkillSlotConstants.MIN_DELAY_MS) / SkillSlotConstants.STEP_DELAY_MS)
@@ -296,6 +310,18 @@ class ControlBubbleOverlay(
         }
 
         tvAutoLootSpeedValue?.text = context.getString(R.string.delay_ms_format, state.autoLootIntervalMs)
+        val isFasterAutoLoot = state.autoLootIntervalMs <= SkillSlotConstants.FAST_AUTO_LOOT_THRESHOLD_MS
+        tvAutoLootSpeedTag?.apply {
+            text = context.getString(
+                if (isFasterAutoLoot) R.string.cast_speed_faster else R.string.cast_speed_slower
+            )
+            setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    if (isFasterAutoLoot) R.color.status_green else R.color.status_amber
+                )
+            )
+        }
         seekAutoLootSpeed?.let { bar ->
             val expectedProgress =
                 ((state.autoLootIntervalMs - SkillSlotConstants.MIN_AUTO_LOOT_SPEED_MS) /
@@ -395,9 +421,9 @@ class ControlBubbleOverlay(
 
     private fun bindViews(view: View) {
         expandedPanel = view.findViewById(R.id.floatingAppPanel)
+        headerDivider = view.findViewById(R.id.floatingHeaderDivider)
         mainFace = view.findViewById(R.id.floatMainFace)
         settingsFace = view.findViewById(R.id.floatSettingsFace)
-        collapsedBubble = view.findViewById(R.id.bubbleCollapsedIcon)
         headerStartBtn = view.findViewById(R.id.btnFloatHeaderStart)
         mainStartBtn = view.findViewById(R.id.btnFloatMainStart)
         settingsBtn = view.findViewById(R.id.btnFloatSettings)
@@ -412,6 +438,7 @@ class ControlBubbleOverlay(
         healPickerPanel = view.findViewById(R.id.floatHealPickerPanel)
         seekCastSpeed = view.findViewById(R.id.seekFloatCastSpeed)
         tvCastSpeedValue = view.findViewById(R.id.tvFloatCastSpeedValue)
+        tvCastSpeedTag = view.findViewById(R.id.tvFloatCastSpeedTag)
         defaultCastBtn = view.findViewById(R.id.btnFloatDefaultCast)
         autoLootToggleBtn = view.findViewById(R.id.btnFloatAutoLootToggle)
         autoLootTargetBtn = view.findViewById(R.id.btnFloatAutoLootTarget)
@@ -420,6 +447,7 @@ class ControlBubbleOverlay(
         tvTargetSizeValue = view.findViewById(R.id.tvFloatTargetSizeValue)
         seekAutoLootSpeed = view.findViewById(R.id.seekFloatAutoLootSpeed)
         tvAutoLootSpeedValue = view.findViewById(R.id.tvFloatAutoLootSpeedValue)
+        tvAutoLootSpeedTag = view.findViewById(R.id.tvFloatAutoLootSpeedTag)
         seekAutoLootTaps = view.findViewById(R.id.seekFloatAutoLootTaps)
         tvAutoLootTapsValue = view.findViewById(R.id.tvFloatAutoLootTapsValue)
         seekAutoLootEvery = view.findViewById(R.id.seekFloatAutoLootEvery)
@@ -538,7 +566,12 @@ class ControlBubbleOverlay(
         }
 
         collapseBtn?.setOnClickListener {
-            collapseOverlay()
+            if (isCollapsed) {
+                isCollapsed = false
+                update(RotationRepository.state.value)
+            } else {
+                collapseOverlay()
+            }
         }
 
         slotChips.forEach { (slotId, chip) ->
@@ -658,12 +691,6 @@ class ControlBubbleOverlay(
 
         val headerDragHandle = view.findViewById<View>(R.id.floatingHeader)
         attachDrag(headerDragHandle, view, layoutParams, onTap = null)
-        collapsedBubble?.let { bubble ->
-            attachDrag(bubble, view, layoutParams, onTap = {
-                isCollapsed = false
-                update(RotationRepository.state.value)
-            })
-        }
     }
 
     private fun renderSlotChip(slot: SkillSlot, state: RotationUiState) {

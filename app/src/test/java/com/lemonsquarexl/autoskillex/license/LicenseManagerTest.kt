@@ -33,9 +33,11 @@ class LicenseManagerTest {
         val t0 = 29_000_000L
 
         assertEquals(TRIAL_MINUTES, LicenseManager.evaluateTrial(t0, code, store))
-        assertEquals(TRIAL_MINUTES - 100L, LicenseManager.evaluateTrial(t0 + 100L, code, store))
+        assertEquals(TRIAL_MINUTES - 4L, LicenseManager.evaluateTrial(t0 + 4L, code, store))
         // Clock rollback must expire trial immediately
-        assertEquals(0L, LicenseManager.evaluateTrial(t0 + 50L, code, store))
+        assertEquals(0L, LicenseManager.evaluateTrial(t0 + 2L, code, store))
+        // Elapsed >= TRIAL_MINUTES must return 0
+        assertEquals(0L, LicenseManager.evaluateTrial(t0 + TRIAL_MINUTES, code, store))
 
         // Tampering signature must return 0
         val clean = InMemoryTrialStorage()

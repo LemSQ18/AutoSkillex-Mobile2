@@ -12,6 +12,7 @@ object SkillSlotConstants {
     const val MAX_AUTO_LOOT_SPEED_MS: Int = 2000
     const val STEP_AUTO_LOOT_SPEED_MS: Int = 10
     const val DEFAULT_AUTO_LOOT_SPEED_MS: Int = 500
+    const val FAST_AUTO_LOOT_THRESHOLD_MS: Int = 500
 
     const val MIN_AUTO_LOOT_TAPS: Int = 1
     const val MAX_AUTO_LOOT_TAPS: Int = 30
@@ -32,6 +33,7 @@ object SkillSlotConstants {
     const val STEP_DELAY_MS: Int = 10
     const val DEFAULT_DELAY_MS: Int = 120
     const val DEFAULT_CAST_DELAY_MS: Int = 2900
+    const val FAST_CAST_THRESHOLD_MS: Int = 1000
 
     /** Floating target circle size bounds in dp. */
     const val MIN_TARGET_SIZE_DP: Int = 28
